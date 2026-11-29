@@ -67,8 +67,12 @@ theorem WeightedNet.markingLTS_tr_iff (net : WeightedNet P T)
 outgoing edge carrying that transition as its label. -/
 theorem WeightedNet.markingLTS_enabled_iff_exists_tr
     (net : WeightedNet P T) (m : Marking P) (t : T) :
-    net.Enabled m t ↔ ∃ m', net.markingLTS.Tr m t m' :=
-  net.enabled_iff_exists_fires m t
+    net.Enabled m t ↔ ∃ m', net.markingLTS.Tr m t m' := by
+  constructor
+  · intro henabled
+    exact ⟨net.firingResult m t, (net.enabled_iff_fires_firingResult m t).mp henabled⟩
+  · rintro ⟨_, hfires⟩
+    exact hfires.1
 
 /-- A multistep transition of the marking LTS is exactly a weighted P/T net firing
 sequence with the same source, transition list, and target. -/
@@ -104,8 +108,8 @@ theorem WeightedNet.isDead_iff_markingLTS_isTerminal
   · intro hterminal t m' hfires
     exact hterminal t hfires.1
   · intro hterminal t henabled
-    obtain ⟨m', hfires⟩ := (net.enabled_iff_exists_fires m t).mp henabled
-    exact hterminal t m' hfires
+    exact hterminal t (net.firingResult m t)
+      ((net.enabled_iff_fires_firingResult m t).mp henabled)
 
 /-! ## The marking graph from an initial marking -/
 
@@ -151,7 +155,9 @@ theorem WeightedNet.markingGraph_enabled_iff_exists_tr {m₀ : Marking P}
       ∃ tgt, (net.markingGraph m₀).Tr src t tgt := by
   constructor
   · intro henabled
-    obtain ⟨m', hfires⟩ := (net.enabled_iff_exists_fires src.1 t).mp henabled
+    let m' := net.firingResult src.1 t
+    have hfires : net.Fires src.1 t m' :=
+      (net.enabled_iff_fires_firingResult src.1 t).mp henabled
     have hm'CanReach : net.markingLTS.CanReach m₀ m' :=
       src.2.stepR hfires
     let tgt : {m : Marking P // net.markingLTS.CanReach m₀ m} :=

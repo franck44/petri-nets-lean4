@@ -152,16 +152,15 @@ theorem WeightedNet.Fires.eq_firingResult
   funext p
   exact h.right p
 
-/-- A transition is enabled at a marking if and only if it can fire to some
-target marking. -/
-theorem WeightedNet.enabled_iff_exists_fires
+/-- A transition is enabled exactly when it can fire to its computed result. -/
+theorem WeightedNet.enabled_iff_fires_firingResult
     (net : WeightedNet P T) (m : Marking P) (t : T) :
-    net.Enabled m t ↔ ∃ m', net.Fires m t m' := by
+    net.Enabled m t ↔ net.Fires m t (net.firingResult m t) := by
   constructor
   · intro henabled
-    exact ⟨net.firingResult m t, henabled, fun _ => rfl⟩
-  · rintro ⟨_, hfires⟩
-    exact hfires.1
+    exact ⟨henabled, fun _ => rfl⟩
+  · intro ⟨ henabled, _ ⟩
+    exact henabled
 
 /-- Firing a transition from a marking has a unique result. -/
 theorem WeightedNet.fires_is_deterministic {net : WeightedNet P T}
