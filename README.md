@@ -5,21 +5,19 @@
 [![CSLib e37c15a](https://img.shields.io/badge/CSLib-e37c15a-blue)](https://github.com/leanprover/cslib/commit/e37c15a8320f4c6ece5750c1447ec499755ff00e)
 
 This Lean 4 library formalises weighted place/transition (P/T) nets and
-their analysis. It uses Mathlib and CSLib.
+their analysis. It uses Mathlib and Cslib.
 
 ## Main contributions
 
-The library provides defines the semantics of Weighted P/T nets, which are standard Petri nets.
+The library provides the foundations for defining Weighted P/T nets, their semantics, and analysis.
 The main contribution is a proved Depth-First Karp-Miller algorithm.
+The Karp-Miller algorithm enables to decide the _coverability problem_ for nets with finite sets of places and transitions. 
 
-The Karp-Miller algorithm enables to decide _coverability_ for nets with a finite set of places and transitions. 
 A marking $m$ _covers_ a marking $m'$, if $m' \leq m$ (pointwise ordering). 
-
 The **coverability problem** is defined by:
- 
 > Given a an initial marking $m_0$ of a net, and a target marking $m_t$, is there a _reachable marking_ $m$ that covers  $m_t$?
 
-The Karp-Miller algorithm computes a finite _tree of ω-markings_.
+The Karp-Miller algorithm computes a (provably) finite _tree of ω-markings_.
 ω-markings  extend markings with a value that represents _unboundedness_, called ω.
 An ω-marking like `(1, ω, 3)` represents a set of concrete markings `(1, v, 3)`where the first place has 1 token, the second place has an arbitrary number of tokens `v`, and the third place has 3 tokens.
 
@@ -31,6 +29,13 @@ The Karp–Miller algorithm generates a _tree of ω-markings_ that satisfies two
 In nurshell, the Karp-Miller algorithm computes an over-approximation (completeness) of the set of reachable concrete markings, and this over-approximation is not too coarse (soundness).
 
 The library includes an [executable Depth-First Karp–Miller algorithm](PetriNets/KarpMiller.lean) with correctness and termination proofs. 
+
+>[!NOTE]
+> The Karp-Miller algorithm was originally defined for _Vector Addition Systems (VAS)_ in  
+>
+> Richard M. Karp and Raymond E. Miller, “Parallel program schemata,” *Journal of Computer and System Sciences* **3**(2), 1969, pp. 147–195. [doi:10.1016/S0022-0000(69)80011-5](https://doi.org/10.1016/S0022-0000%2869%2980011-5)
+>
+> VAS and Weighted P/T nets can simulate each other, and the Karp-Miller algorithm for VAS directly applies to Weighted P/T nets.
 
 ### Decidability results
 
@@ -110,6 +115,7 @@ commits are specified in `lakefile.toml`.
 ## References
 
 The definitions, terminology, and standard results are guided principally by:
+
 
 - Wolfgang Reisig, *Understanding Petri Nets: Modeling Techniques, Analysis
   Methods, Case Studies*, Springer, 2013.
