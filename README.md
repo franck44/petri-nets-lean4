@@ -5,46 +5,52 @@
 [![CSLib e37c15a](https://img.shields.io/badge/CSLib-e37c15a-blue)](https://github.com/leanprover/cslib/commit/e37c15a8320f4c6ece5750c1447ec499755ff00e)
 
 This Lean 4 library formalises weighted place/transition (P/T) nets and
-their analysis using Mathlib and CSLib.
+their analysis. It uses Mathlib and CSLib.
 
 ## Main contributions
 
-The library includes an executable, depth-first Karp–Miller construction
-with a machine-checked termination proof. The ω-markings in the resulting
-tree are exactly the labels of the reachable nodes of an independently
-defined covering labelled transition system (LTS).
+The library provides defines the semantics of Weighted P/T nets, which are standard Petri nets.
+The main contribution is a proved Depth-First Karp-Miller algorithm.
 
-- **Soundness.** Every concrete marking below a tree label is coverable
-  from the initial marking.
-- **Completeness.** Every reachable concrete marking lies below some tree
-  label.
+The Karp-Miller algorithm enables to decide _coverability_ for nets with a finite set of places and transitions. 
+A marking $m$ _covers_ a marking $m'$, if $m' \leq m$ (pointwise ordering). 
 
-Together, these results characterise concrete coverability using the
-finite tree. See the [covering LTS](PetriNets/CoveringGraph.lean) and the
-[executable Karp–Miller construction](PetriNets/KarpMiller.lean).
+The **coverability problem** is defined by:
+ 
+> Given a an initial marking $m_0$ of a net, and a target marking $m_t$, is there a _reachable marking_ $m$ that covers  $m_t$?
+
+The Karp-Miller algorithm computes a finite _tree of ω-markings_.
+ω-markings  extend markings with a value that represents _unboundedness_, called ω.
+An ω-marking like `(1, ω, 3)` represents a set of concrete markings `(1, v, 3)`where the first place has 1 token, the second place has an arbitrary number of tokens `v`, and the third place has 3 tokens.
+
+
+The Karp–Miller algorithm generates a _tree of ω-markings_ that satisfies two key properties:
+- **Soundness.** Every concrete marking below an ω-marking in the tree is coverable from the initial marking.
+- **Completeness.** Every reachable concrete marking lies below some ω-marking in the tree.
+
+In nurshell, the Karp-Miller algorithm computes an over-approximation (completeness) of the set of reachable concrete markings, and this over-approximation is not too coarse (soundness).
+
+The library includes an [executable Depth-First Karp–Miller algorithm](PetriNets/KarpMiller.lean) with correctness and termination proofs. 
 
 ### Decidability results
 
-For finitely enumerable places and transitions, the library provides
-executable decision procedures (Lean `Decidable`) from an initial marking:
+For finitely enumerable places and transitions, we can use the Karp-Miller algorithm and the finite set of tree markings it computes
+ to decide the following problems:
 
-- **Place boundedness.** A place is bounded exactly when every Karp–Miller
-  tree marking has a finite token count at that place.
+- **Place boundedness.** A place is bounded iff every tree ω-marking has a finite token count at that place.
   [`WeightedNet.decidablePlaceBoundedFrom`](PetriNets/KarpMiller/Boundedness.lean)
-- **Dead transitions.** A transition is dead exactly when no Karp–Miller
-  tree marking enables it.
+- **Dead transitions.** A transition is dead iff no tree ω-marking enables it.
   [`WeightedNet.decidableTransitionDeadFrom`](PetriNets/KarpMiller/TransitionDead.lean)
-- **Simultaneous unboundedness.** A finite set of places can accumulate
-  arbitrarily many tokens together exactly when a single Karp–Miller tree
-  marking has ω at every place in the set.
+- **Simultaneous unboundedness.** A finite set of places $A$ can accumulate
+  arbitrarily many tokens _at the same time_ iff there is a tree
+  ω-marking that has ω at every place in the set $A$.
   [`WeightedNet.decidableSimultaneouslyUnboundedFrom`](PetriNets/KarpMiller/Boundedness.lean)
-- **Finiteness of reachable markings.** Finitely many markings are reachable
-  exactly when no Karp–Miller tree marking contains ω.
+- **Finiteness of reachable markings.** The set of reachable concrete markings is finite iff no tree ω-marking contains ω.
   [`WeightedNet.decidableFiniteReachable`](PetriNets/KarpMiller/Boundedness.lean)
 
 ### Other formalised results
 
-- **Firing and reachability**, including weakest predecessor markings,
+- **Firing, reachability**, including weakest predecessor markings,
   monotonicity, and budgeted repetition of firing sequences.
 - **Incidence and state equations**, relating firing counts to the total
   change in tokens.
