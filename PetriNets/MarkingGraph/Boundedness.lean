@@ -77,8 +77,8 @@ theorem WeightedNet.boundedFrom_of_finite_markingGraph
     (hfinite : Finite {m : Marking P // net.markingLTS.CanReach m₀ m}) :
     net.BoundedFrom m₀ := by
   let _ := hfinite
-  /- The finite set of graph states and places yields finitely many token
-     counts, so those counts have an upper bound. -/
+  -- The finite set of graph states and places yields finitely many token
+  -- counts, so those counts have an upper bound.
   obtain ⟨B, hB⟩ :=
     Finite.bddAbove_range
       (fun mp : {m : Marking P // net.markingLTS.CanReach m₀ m} × P =>
@@ -98,14 +98,14 @@ theorem WeightedNet.finite_markingGraph_of_boundedFrom
     (hbounded : net.BoundedFrom m₀) :
     Finite {m : Marking P // net.markingLTS.CanReach m₀ m} := by
   obtain ⟨B, hB⟩ := hbounded
-  /- Encode each reachable marking as a vector of values in `Fin (B + 1)`. -/
+  -- Encode each reachable marking as a vector of values in `Fin (B + 1)`.
   let toBoundedVector :
       {m : Marking P // net.markingLTS.CanReach m₀ m} → P → Fin (B + 1) :=
     fun state p =>
       ⟨state.1 p, Nat.lt_succ_of_le
         (hB state.1 (WeightedNet.markingGraph_state_reachable state) p)⟩
-  /- The vector type is finite, and the encoding forgets only the reachability
-     proof, so it is injective. -/
+  -- The vector type is finite, and the encoding forgets only the reachability
+  -- proof, so it is injective.
   apply Finite.of_injective toBoundedVector
   intro src tgt h
   apply Subtype.ext

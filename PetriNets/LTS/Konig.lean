@@ -94,21 +94,21 @@ theorem Execution.shorten_of_dup {State Label : Type*}
     ∃ labels' states',
       lts.Execution src labels' tgt states' ∧
       states'.length < states.length := by
-  /- get a witness duplicated state. -/
+  -- get a witness duplicated state.
   obtain ⟨state, hstate⟩ := hdup
-  /- get two indices i < j where the duplicated state occurs. -/
+  -- get two indices i < j where the duplicated state occurs.
   obtain ⟨i, j, hij, hi, hj⟩ := hstate.exists_get_eq
-  /- the two occurrences of the duplicated state are equal. -/
+  -- the two occurrences of the duplicated state are equal.
   have heq : states.get i = states.get j := hi.trans hj.symm
-  /- take the prefix up to the first occurrence and the suffix from the second occurrence. -/
+  -- take the prefix up to the first occurrence and the suffix from the second occurrence.
   have hprefix := hexec.take i i.isLt
   have hsuffix := hexec.drop j j.isLt
- /- rewwrite to use state.get i and get j. -/
+  -- rewwrite to use state.get i and get j.
   change lts.Execution src (labels.take i) (states.get i)
     (states.take (i + 1)) at hprefix
   change lts.Execution (states.get j) (labels.drop j) tgt
     (states.drop j) at hsuffix
-  /- show that sufix starts with the duplicated state. -/
+  -- show that sufix starts with the duplicated state.
   rw [← heq] at hsuffix
   refine ⟨labels.take i ++ labels.drop j,
     states.take (i + 1) ++ (states.drop j).tail,

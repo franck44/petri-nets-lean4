@@ -563,7 +563,7 @@ using one uniform bound for all ω-places. -/
 private theorem OmegaMarking.exists_uniform_concretise_ge [Fintype P]
     {m : OmegaMarking P} {c : Marking P} (hle : c ≤ m) :
     ∃ L : ℕ, c ≤ m.concretise (fun _ => L) := by
-  /- We choose a uniform bound `L` as the largest value in `c`. -/
+  -- We choose a uniform bound `L` as the largest value in `c`.
   let L := Finset.univ.sup c
   let uniformcConcrete := m.concretise (fun _ => L)
   refine ⟨L, ?_⟩
