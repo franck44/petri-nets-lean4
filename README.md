@@ -105,7 +105,7 @@ The project currently uses the following pinned versions:
 - Lean: `v4.36.0-rc2`
 - Mathlib commit:
   [`079459b14868f2c41fe80848321a4f152c8739b3`](https://github.com/leanprover-community/mathlib4/commit/079459b14868f2c41fe80848321a4f152c8739b3)
-- CSLib commit:
+- Cslib commit:
   [`e37c15a8320f4c6ece5750c1447ec499755ff00e`](https://github.com/leanprover/cslib/commit/e37c15a8320f4c6ece5750c1447ec499755ff00e)
 
 The Lean version is specified in `lean-toolchain`; the direct dependency commits are specified in `lakefile.toml`.
