@@ -41,13 +41,13 @@ The library includes an [executable Depth-First Karp–Miller algorithm](PetriNe
 
 For finitely many places and transitions, we can use the Karp-Miller algorithm and the finite set of tree ω-markings it computes to decide the following problems:
 
-- **Place boundedness.** A place is _bounded_ iff every tree ω-marking has a finite token count at that place.
+- **Place boundedness.** A place is _bounded_ iff every tree ω-marking has a finite token count at that place (no tree  ω-marking contains ω).
   [`WeightedNet.decidablePlaceBoundedFrom`](PetriNets/KarpMiller/Boundedness.lean)
 - **Dead transitions.** A transition is _dead_ iff no tree ω-marking enables it.
   [`WeightedNet.decidableTransitionDeadFrom`](PetriNets/KarpMiller/TransitionDead.lean)
 - **Simultaneous unboundedness.** A finite set of places $A$ can accumulate arbitrarily many tokens _at the same time_ iff there is a tree ω-marking that has ω at every place in the set $A$.
   [`WeightedNet.decidableSimultaneouslyUnboundedFrom`](PetriNets/KarpMiller/Boundedness.lean)
-- **Finiteness of reachable markings.** The set of reachable concrete markings is _finite_ iff no tree ω-marking contains ω.
+- **Finiteness of reachable markings.** The set of reachable concrete markings is _finite_ iff no tree ω-marking contains ω (equivalent to boundedness).
   [`WeightedNet.decidableFiniteReachable`](PetriNets/KarpMiller/Boundedness.lean)
 
 ### Other formalised results
