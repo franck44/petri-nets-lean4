@@ -12,23 +12,20 @@ public import PetriNets.Reachability
 # Monotonicity of weighted P/T nets
 
 Provides monotonicity results for the pointwise order on markings.
-Here `m₁ ≤ m₂` means `m₁ p ≤ m₂ p` for every place `p`.
+The pointwise order on markings `m₁ ≤ m₂` is defined by `m₁ p ≤ m₂ p` for every place `p`.
 
 * An enabled transition remains enabled at any larger marking.
-* Adding the same tokens to both ends of a firing preserves that firing.
-* A firing sequence can be replayed from a larger source, reaching a marking
-  at least as large as its original target.
+* Adding the same tokens to the source and target of a firing preserves that firing.
+* A firing sequence from a larger source reaches a larger target.
 * Reachability is preserved when the same tokens are added to the source
-  and target (`Reachable.add`).
+  and target.
 * From a larger source, some reachable marking covers the original reachable
-  target (`Reachable.mono`).
+  target.
 
 Later sections use these results to replay and combine firing sequences
 that grow selected places.
 -/
-
 @[expose] public section
-
 namespace PetriNet
 
 variable {P T : Type*} {net : WeightedNet P T}
@@ -43,17 +40,8 @@ theorem WeightedNet.Enabled.mono {m₁ m₂ : Marking P} {t : T}
   intro p
   exact (h p).trans (hle p)
 
-/-- If `t` fires from `m` to `m'`, then for any additional marking `d`,
-the transition also fires from `m + d` to `m' + d`.
-
-```text
-m   ──t──▶ m'
-│          │
-+ d        + d
-▼          ▼
-m+d ──t──▶ m'+d
-```
--/
+/-- If `t` fires from `m` to `m'`, then for any marking `d`,
+`t` fires from `m + d` to `m' + d`. -/
 theorem WeightedNet.Fires.add {m m' : Marking P} {t : T}
     (h : net.Fires m t m') (d : Marking P) :
     net.Fires (m + d) t (m' + d) := by
@@ -63,7 +51,7 @@ theorem WeightedNet.Fires.add {m m' : Marking P} {t : T}
 /-! ## Firing-sequence monotonicity -/
 
 /-- Extend `WeightedNet.Fires.add` to firing sequences: if `ts` fires from
-`src` to `tgt`, then for any additional marking `d`, `ts` also fires from
+`src` to `tgt`, then for any marking `d`, `ts` also fires from
 `src + d` to `tgt + d`.
  -/
 theorem WeightedNet.FiresSequence.add {src tgt : Marking P} {ts : List T}
@@ -92,25 +80,17 @@ theorem WeightedNet.FiresSequence.mono
 
 /-- Extend `WeightedNet.FiresSequence.add` to reachability: if `tgt` is
 reachable from `src`, then `tgt + d` is reachable from `src + d` for any
-additional marking `d`.
-
-The same transition sequence witnesses both reachability statements. -/
+marking `d`. -/
 theorem WeightedNet.Reachable.add {src tgt : Marking P}
     (h : net.Reachable src tgt) (d : Marking P) :
     net.Reachable (src + d) (tgt + d) := by
   rcases h with ⟨ts, hts⟩
   have hts_add := WeightedNet.FiresSequence.add hts d
+  -- The same firing sequence witnesses both reachability statements.
   use ts
 
-/-- Reachability is monotonic with respect to the pointwise order on markings:
-if `m₁ ≤ m₂` and `m₁'` is reachable from `m₁`, then there is an `m₂'`
-reachable from `m₂` such that `m₁' ≤ m₂'`.
-
-For the proof, let `d = m₂ - m₁`. The assumption `m₁ ≤ m₂` gives
-`m₁ + d = m₂` pointwise. By `WeightedNet.Reachable.add`, `m₁' + d` is
-reachable from `m₁ + d = m₂`. Finally, `m₁' ≤ m₁' + d` pointwise, so take
-`m₂' = m₁' + d`.
--/
+/-- Reachability is monotonic: if `m₁ ≤ m₂` and `m₁'` is reachable from `m₁`,
+then there is an `m₂'` reachable from `m₂` such that `m₁' ≤ m₂'`. -/
 theorem WeightedNet.Reachable.mono {m₁ m₂ m₁' : Marking P}
     (hreach : net.Reachable m₁ m₁')
     (hle : m₁ ≤ m₂) :
@@ -129,23 +109,21 @@ theorem WeightedNet.Reachable.mono {m₁ m₂ m₁' : Marking P}
 
 /-! ## Growth at places -/
 
-/-- `src <[p] tgt` means that `tgt` is pointwise at least `src` and is
+/-- `src <[p] tgt` means that `src ≤ tgt` and `tgt` is
 strictly larger at place `p`.
 
-The value type is polymorphic, so the relation applies to any pointwise
-ordered indexed family. In particular, it can be used with ordinary markings,
-ω-markings, vectors represented by `Fin n → α`, and matrix rows. -/
+The value type in this definition is polymorphic, so the relation applies to any
+order. In particular, it can be used with ordinary markings,
+ω-markings, or vectors represented by `Fin n → α`, and matrix rows. -/
 def Marking.GrowsAt {α : Type*} [LE α] [LT α]
     (src tgt : P → α) (p : P) : Prop :=
   src ≤ tgt ∧ src p < tgt p
 
-/-- Pointwise growth notation which is strict at the specified place. -/
+/-- Strict growth notation. -/
 notation:50 src " <[" p "] " tgt => Marking.GrowsAt src tgt p
 
-/-- `Marking.GrowsOn src tgt A` means that `tgt` is pointwise at least
-`src` and is strictly larger at every place in the finite set `A`.
-
-Like `GrowsAt`, the relation is polymorphic in the value type. -/
+/-- `Marking.GrowsOn src tgt A` means that `src ≤ tgt` and `tgt` is strictly larger
+than `src` at every place in the finite set `A`. -/
 def Marking.GrowsOn {α : Type*} [LE α] [LT α]
     (src tgt : P → α) (A : Finset P) : Prop :=
   src ≤ tgt ∧ ∀ p ∈ A, src p < tgt p
@@ -157,28 +135,24 @@ theorem Marking.growsOn_singleton {α : Type*} [LE α] [LT α]
     Marking.GrowsOn src tgt {p} ↔ src <[p] tgt := by
   simp [Marking.GrowsOn, Marking.GrowsAt]
 
-/-- A firing sequence which is nondecreasing and strictly grows every place
-in `A`.
-
-This packages the executable sequence together with the growth property used
-when combining and repeating firing sequences. -/
+/-- A nondecreasing firing sequence which strictly grows every place in `A`. -/
 def WeightedNet.FiresSequence.GrowsOn (net : WeightedNet P T)
     (src : Marking P) (ts : List T) (tgt : Marking P) (A : Finset P) : Prop :=
   net.FiresSequence src ts tgt ∧ Marking.GrowsOn src tgt A
 
 /-! ## Replaying a firing sequence -/
 
-/-- A nondecreasing firing sequence can be fired again from its target, and
-the second firing adds the same marking difference as the first.
-
-If `ts` takes `src` to `tgt` and `src ≤ tgt`, the additional marking
-`tgt - src` supplies the difference between the two markings. Monotonicity
-therefore shifts the original execution from `src` to `tgt` and gives the
-exact next target.
-
+/-- A nondecreasing (growsOn ∅) firing sequence can be fired again from its target,
+and the second firing adds the same marking difference as the first.
+If
 ```text
-src ──ts──▶ tgt ──ts──▶ tgt + (tgt - src)
-``` -/
+src ──ts──▶ tgt
+```
+and `src ≤ tgt` then
+```text
+tgt ──ts──▶ tgt + (tgt - src)
+```
+-/
 theorem WeightedNet.FiresSequence.fire_again
     {src tgt : Marking P} {ts : List T}
     (hseq : net.FiresSequence src ts tgt) (hle : src ≤ tgt) :
