@@ -127,7 +127,7 @@ For example, suppose `t` consumes 2 tokens and produces 3 at `p`.
   so the premarking is `2 + 0 = 2`. Firing leaves 3 tokens at `p`,
   which covers the target of 1.
 
-The lemma `fires_firingResult_cover_of_weakestPreMarking_le
+The lemma `fires_firingResult_cover_of_weakestPreMarking_le`
 proves that any source marking larger or equal to the weakest premarking can fire `t` and cover `target`. -/
 def WeightedNet.weakestPreMarking (net : WeightedNet P T)
     (t : T) (target : Marking P) : Marking P := fun p =>
