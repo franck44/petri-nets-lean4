@@ -18,31 +18,33 @@ net for short)
 
 where `P` and `T` are the types of places and transitions, and
 `Pre, Post : P → T → ℕ` are the pre- and post-incidence functions.
+A zero value of `Pre` or `Post` denotes the absence of the corresponding arc;
+it does not represent an existing arc of weight zero.
 
 A state of the net is given by a *marking*, which assigns a natural number of
 tokens to each place, i.e. a function `P → ℕ`.
 
 The state of the net changes by *firing* transitions.
-Firing a transition `t` consumes `Pre p t` tokens from each place `p` and
-produces `Post p t` tokens in each place `p`.
 
 If a marking contains at least `Pre p t` tokens in each place `p`, then the
-transition `t` is *enabled* and can fire.
+transition `t` is *enabled* and can *fire*.
 
+Firing a transition `t` consumes `Pre p t` tokens from each place `p` and
+produces `Post p t` tokens in each place `p`.
 The result of firing a transition `t` at a marking `M` is the marking `M'`
 given by
 
 ```text
-M' p = M p - Pre p t + Post p t.
+forall p, M' p = M p - Pre p t + Post p t.
 ```
 
-A zero value of `Pre` or `Post` denotes the absence of the corresponding arc;
-it does not represent an existing arc of weight zero.
+This module contains only the one-step semantics of a net. Firing
+sequences and reachability are defined in `PetriNets.Reachability`.
 
 ## Example
 
 A net is usually depicted as a bipartite graph with places (circles) and
-transitions (rectangles), and arcs connecting them with associated weights.
+transitions (squares), and weighted arcs connecting them.
 Consider a net with two places `p₁`, `p₂` and one transition `t`:
 
 ```text
@@ -66,9 +68,6 @@ Pre p₁ t = 2      Post p₁ t = 0
 Pre p₂ t = 0      Post p₂ t = 1.
 ```
 
-This module contains only the local, one-step semantics of a net. Firing
-sequences and reachability are defined in `PetriNets.Reachability`.
-
 ## References
 
 * W. Reisig, *Understanding Petri Nets: Modeling Techniques, Analysis Methods,
@@ -89,8 +88,8 @@ namespace PetriNet
 /-- A weighted P/T net represented by its pre- and post-incidence functions.
 
 `pre p t` is the number of tokens consumed from place `p` when transition `t`
-fires. `post p t` is the number of tokens produced in `p`. In either function,
-zero denotes the absence of an arc.
+fires. `post p t` is the number of tokens produced in `p`.
+In either function, zero denotes the absence of consumption or production of tokens.
 -/
 structure WeightedNet (P : Type*) (T : Type*) where
   pre : P → T → ℕ
@@ -105,9 +104,8 @@ variable {P T : Type*}
 
 /-! ## Enabledness and firing -/
 
-/-- A transition is enabled when every place contains at least the number of
-tokens that the transition consumes there. Equivalently, the transition's
-pre-incidence function is pointwise below the marking. -/
+/-- A transition `t` is enabled when every place `p` contains at least the number of
+tokens required by `pre p t`. -/
 def WeightedNet.Enabled (net : WeightedNet P T)
     (m : Marking P) (t : T) : Prop :=
   ∀ p, net.pre p t ≤ m p
@@ -115,8 +113,11 @@ def WeightedNet.Enabled (net : WeightedNet P T)
 /-- The marking obtained by applying the token update of transition `t` to
 `src`.
 
-This is a total function. If `t` is not enabled, natural-number subtraction
-may truncate values to zero, so the result does not represent a valid firing.
+This is a total function. It represents the marking that would result
+from firing `t` at `src`, regardless of whether `t` is actually enabled.
+
+If `t` is not enabled, natural-number subtraction may truncate values to zero,
+so the result may not represent a valid firing.
 The relation `net.Fires src t tgt` additionally requires enabledness, in which
 case no truncation occurs. -/
 def WeightedNet.firingResult (net : WeightedNet P T)
@@ -136,14 +137,14 @@ def WeightedNet.IsDead (net : WeightedNet P T)
 
 /-- The one-step firing relation of the `net`.
 
-`net.Fires m t m'` means that `t` is enabled at `m` and that consuming its
-pre-incidence tokens and producing its post-incidence tokens yields `m'`. -/
+`net.Fires m t m'` means that `t` is enabled at `m` and
+`m'` is the marking computed by `net.firingResult m t`. -/
 def WeightedNet.Fires (net : WeightedNet P T)
     (m : Marking P) (t : T) (m' : Marking P) : Prop :=
   net.Enabled m t ∧
     ∀ p, m' p = net.firingResult m t p
 
-/-- The target of a valid firing is exactly the marking computed by
+/-- The target of a valid firing is the marking computed by
 `firingResult`. -/
 theorem WeightedNet.Fires.eq_firingResult
     {net : WeightedNet P T} {m m' : Marking P} {t : T}
@@ -151,7 +152,7 @@ theorem WeightedNet.Fires.eq_firingResult
   funext p
   exact h.right p
 
-/-- A transition is enabled at a marking exactly when it can fire to some
+/-- A transition is enabled at a marking if and only if it can fire to some
 target marking. -/
 theorem WeightedNet.enabled_iff_exists_fires
     (net : WeightedNet P T) (m : Marking P) (t : T) :
