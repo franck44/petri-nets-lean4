@@ -133,6 +133,11 @@ def WeightedNet.weakestPreMarking (net : WeightedNet P T)
     (t : T) (target : Marking P) : Marking P := fun p =>
   net.pre p t + (target p - net.post p t)
 
+/-- At each place, the weakest premarking contains at least the tokens consumed by `t`. -/
+theorem WeightedNet.pre_le_weakestPreMarking
+    (net : WeightedNet P T) (t : T) (target : Marking P) (p : P) :
+    net.pre p t ≤ net.weakestPreMarking t target p := by
+  simp [WeightedNet.weakestPreMarking]
 
 /-- Compute the weakest premarking of a sequence of transitions for covering `target`.
 
@@ -186,20 +191,14 @@ theorem WeightedNet.fires_firingResult_cover_of_weakestPreMarking_le
     {src : Marking P} (hsrc : net.weakestPreMarking t target ≤ src) :
     net.Fires src t (net.firingResult src t) ∧
       target ≤ net.firingResult src t := by
-  have henabled : net.Enabled src t := by
+  constructor
+  · apply (net.enabled_iff_fires_firingResult src t).mp
     intro p
-    calc
-      net.pre p t ≤ net.weakestPreMarking t target p := by
-        simp [WeightedNet.weakestPreMarking]
-      _ ≤ src p := hsrc p
-  have hfires : net.Fires src t (net.firingResult src t) :=
-    ⟨henabled, fun _ => rfl⟩
-  have htarget : target ≤ net.firingResult src t := by
-    intro p
+    exact (net.pre_le_weakestPreMarking t target p).trans (hsrc p)
+  · intro p
     have hp := hsrc p
     simp [WeightedNet.weakestPreMarking] at hp ⊢
     omega
-  exact ⟨hfires, htarget⟩
 
 /-- Any source marking at least as large as the sequence weakest premarking can
 fire `ts` and cover `target`. -/
