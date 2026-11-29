@@ -95,17 +95,9 @@ theorem WeightedNet.Reachable.mono {m₁ m₂ m₁' : Marking P}
     (hreach : net.Reachable m₁ m₁')
     (hle : m₁ ≤ m₂) :
     ∃ m₂', net.Reachable m₂ m₂' ∧ m₁' ≤ m₂' := by
-  let d : Marking P := m₂ - m₁
-  have hsrc : m₁ + d = m₂ := by
-    funext p
-    change m₁ p + (m₂ p - m₁ p) = m₂ p
-    exact Nat.add_sub_of_le (hle p)
-  have hreach_add := WeightedNet.Reachable.add hreach d
-  rw [hsrc] at hreach_add
-  have htgt_le : m₁' ≤ m₁' + d := by
-    intro p
-    simp
-  use m₁' + d
+  obtain ⟨ts, hts⟩ := hreach
+  -- The same firing sequence reaches `m₁' + (m₂ - m₁)` from `m₂`
+  exact ⟨m₁' + (m₂ - m₁), ⟨ts, hts.mono hle⟩, by simp⟩
 
 /-! ## Growth at places -/
 
