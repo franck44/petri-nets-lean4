@@ -39,53 +39,52 @@ The library includes an [executable Depth-First Karp–Miller algorithm](PetriNe
 
 ### Decidability results
 
-For finitely enumerable places and transitions, we can use the Karp-Miller algorithm and the finite set of tree markings it computes
- to decide the following problems:
+For finitely many places and transitions, we can use the Karp-Miller algorithm and the finite set of tree ω-markings it computes to decide the following problems:
 
-- **Place boundedness.** A place is bounded iff every tree ω-marking has a finite token count at that place.
+- **Place boundedness.** A place is _bounded_ iff every tree ω-marking has a finite token count at that place.
   [`WeightedNet.decidablePlaceBoundedFrom`](PetriNets/KarpMiller/Boundedness.lean)
-- **Dead transitions.** A transition is dead iff no tree ω-marking enables it.
+- **Dead transitions.** A transition is _dead_ iff no tree ω-marking enables it.
   [`WeightedNet.decidableTransitionDeadFrom`](PetriNets/KarpMiller/TransitionDead.lean)
-- **Simultaneous unboundedness.** A finite set of places $A$ can accumulate
-  arbitrarily many tokens _at the same time_ iff there is a tree
-  ω-marking that has ω at every place in the set $A$.
+- **Simultaneous unboundedness.** A finite set of places $A$ can accumulate arbitrarily many tokens _at the same time_ iff there is a tree ω-marking that has ω at every place in the set $A$.
   [`WeightedNet.decidableSimultaneouslyUnboundedFrom`](PetriNets/KarpMiller/Boundedness.lean)
-- **Finiteness of reachable markings.** The set of reachable concrete markings is finite iff no tree ω-marking contains ω.
+- **Finiteness of reachable markings.** The set of reachable concrete markings is _finite_ iff no tree ω-marking contains ω.
   [`WeightedNet.decidableFiniteReachable`](PetriNets/KarpMiller/Boundedness.lean)
 
 ### Other formalised results
 
 - **Firing, reachability**, including weakest predecessor markings,
   monotonicity, and budgeted repetition of firing sequences.
-- **Incidence and state equations**, relating firing counts to the total
+- **Incidence matrix and state equations**, relating _firing counts_ to the total
   change in tokens.
-- **Place invariants**, including their algebra, synthesis via the kernel
-  of the incidence map, and their use in proving boundedness.
-- **Marking graphs**, including deadlock freedom, liveness, reversibility,
-  and the connection between boundedness and finiteness.
+- **Place invariants**, including their algebra, synthesis via the _kernel_
+  of the incidence map, and their use in proving boundedness of a net.
+- **Marking graphs**, for the semantics of nets, and properties of the net, including deadlock freedom, liveness, reversibility, and the equivalence between boundedness and finiteness.
 
 The [examples](PetriNets/Examples) include mutual exclusion, place-invariant
 synthesis, and Karp–Miller tree generation.
 
 ## Mathematical conventions
 
-A weighted P/T net has place and transition types `P` and `T`, with
+A weighted P/T net has a place type `P` and a transition type `T`.
+A marking gives the state of the net and is a function `P → ℕ`.
+
+The incidence functions `pre` and `post` describe how transitions change the marking.
 
 ```lean
 pre  : P → T → ℕ
 post : P → T → ℕ
 ```
+The value zero for `pre` or `post` means that the corresponding arc is absent.
+A transition `t` is enabled at a marking `m` if `pre p t ≤ m p` for every
+place `p`. Firing an enabled transition consumes `pre p t` tokens and
+produces `post p t` tokens at each place, giving a new marking `m'` with `m' p = m p - pre p t + post p t`.
 
-The value zero means that the corresponding arc is absent. Since
-`Matrix P T ℕ` is definitionally a function `P → T → ℕ`, these
-functions are also the pre- and post-incidence matrices. The integer incidence
-matrix is oriented place-by-transition and is defined by
+
+In Lean, `Matrix P T ℕ` is definitionally a function `P → T → ℕ`, so these functions are also the pre- and post-incidence _matrices_. The integer incidence matrix `C` is oriented place-by-transition and is defined by
 
 ```text
 C p t = post p t - pre p t.
 ```
-
-A marking is a function `P → ℕ`.
 
 ## Building
 
@@ -109,8 +108,7 @@ The project currently uses the following pinned versions:
 - CSLib commit:
   [`e37c15a8320f4c6ece5750c1447ec499755ff00e`](https://github.com/leanprover/cslib/commit/e37c15a8320f4c6ece5750c1447ec499755ff00e)
 
-The Lean version is specified in `lean-toolchain`; the direct dependency
-commits are specified in `lakefile.toml`.
+The Lean version is specified in `lean-toolchain`; the direct dependency commits are specified in `lakefile.toml`.
 
 ## References
 
@@ -129,8 +127,7 @@ The definitions, terminology, and standard results are guided principally by:
   The version used for this project is available as a
   [PDF from Universidade Federal de Campina Grande](https://www.dsc.ufcg.edu.br/~abrantes/CursosAnteriores/MVSRP/murata89.pdf).
 
-Individual Lean modules give more precise references where a definition or
-result is introduced.
+Individual Lean modules give more precise references where a definition or result is introduced.
 
 ## AI assistance
 
