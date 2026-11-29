@@ -130,6 +130,17 @@ theorem WeightedNet.firingResult_apply
     net.firingResult src t p = src p - net.pre p t + net.post p t :=
   rfl
 
+/-- For an enabled transition, adding tokens to the source adds the same
+tokens to the firing result.
+note: this is not true if the transition is not enabled. -/
+theorem WeightedNet.firingResult_add {net : WeightedNet P T} {m : Marking P} {t : T}
+    (h : net.Enabled m t) (d : Marking P) :
+    net.firingResult (m + d) t = net.firingResult m t + d := by
+  funext p
+  have henabled := h p
+  simp only [Pi.add_apply, WeightedNet.firingResult_apply]
+  omega
+
 /-- A marking `m` is dead when no transition is enabled in `m`. -/
 def WeightedNet.IsDead (net : WeightedNet P T)
     (m : Marking P) : Prop :=

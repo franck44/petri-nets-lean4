@@ -57,16 +57,8 @@ m+d ──t──▶ m'+d
 theorem WeightedNet.Fires.add {m m' : Marking P} {t : T}
     (h : net.Fires m t m') (d : Marking P) :
     net.Fires (m + d) t (m' + d) := by
-  constructor
-  · have hle: m ≤ m + d := by simp
-    exact WeightedNet.Enabled.mono h.left hle
-  · intro p
-    have hfire : m' p = m p - net.pre p t + net.post p t := by
-      simpa using h.right p
-    have henabled := h.left p
-    /- Use pointwise addition at `p`. -/
-    change m' p + d p = (m p + d p) - net.pre p t + net.post p t
-    omega
+  rw [h.eq_firingResult, ← net.firingResult_add h.left d]
+  exact (net.enabled_iff_fires_firingResult (m + d) t).mp (h.left.mono (by simp))
 
 /-! ## Firing-sequence monotonicity -/
 
