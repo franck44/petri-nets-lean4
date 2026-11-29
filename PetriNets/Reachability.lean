@@ -11,8 +11,8 @@ public import PetriNets.Basic
 /-!
 # Firing sequences and reachability
 
-Provides finite firing sequences (executions), weakest predecessor markings, and the
-resulting reachability relation for weighted P/T nets, extending the one-step
+Provides finite firing sequences (executions of a net), weakest predecessor markings,
+and the reachability relation for weighted P/T nets, extending the one-step
 firing semantics from `PetriNets.Basic`.
 
 ## References
@@ -35,16 +35,12 @@ variable {P T : Type*} {net : WeightedNet P T}
 /-! ## Firing sequences - Executions -/
 
 /-- `net.FiresSequence src ts tgt` means that firing the transitions in `ts`
-from first to last takes marking `src` to marking `tgt`.
-
-A proof is built with `nil` for the empty sequence, or with `cons` from a
-proof that the first transition fires and a proof that the remaining sequence
-fires from the resulting intermediate marking. -/
+from first to last takes marking `src` to marking `tgt`. -/
 inductive WeightedNet.FiresSequence (net : WeightedNet P T) :
     Marking P → List T → Marking P → Prop where
   /-- The empty sequence leaves a marking unchanged. -/
   | nil (m) : net.FiresSequence m [] m
-  /-- A nonempty sequence fires its head transition to an intermediate
+  /-- A nonempty sequence fires its head transition to the next
   marking `i`, then fires its tail from `i` to `tgt`. -/
   | cons {ts : List T} {src i tgt : Marking P} {t : T}
       (head : net.Fires src t i)
@@ -55,8 +51,8 @@ inductive WeightedNet.FiresSequence (net : WeightedNet P T) :
 from left to right.
 
 Like `firingResult` (Basic), this is a total function: it computes the marking
-that would result from firing all transitions in `ts` from `src`.
--/
+that would result from firing all transitions in `ts` from `src`, but does not
+imply that all transitions are actually enabled. -/
 def WeightedNet.firingSequenceResult
     (net : WeightedNet P T) (src : Marking P) (ts : List T) : Marking P :=
   ts.foldl net.firingResult src
@@ -114,15 +110,13 @@ theorem WeightedNet.FiresSequence.deterministic
 /-! ## Weakest predecessor markings -/
 
 /-- Compute the one-step premarking for covering `target` by firing `t`.
-
-At each place, it contains the tokens consumed by `t`, plus the part of the
-target demand not supplied by the post-incidence of `t`:
-
+The weakest premarking is the minimal marking from which firing `t` can cover the `target`.
+It is defined by:
 ```text
 weakestPreMarking(p) = pre(p,t) + (target(p) - post(p,t)).
 ```
 
-The formula uses natural-number arithmetic. If `target p ≤ net.post p t`,
+The formula uses natural-number arithmetic. If `target p ≤ post p t`,
 the subtraction gives zero and the premarking at `p` is just `net.pre p t`.
 
 For example, suppose `t` consumes 2 tokens and produces 3 at `p`.
@@ -133,16 +127,17 @@ For example, suppose `t` consumes 2 tokens and produces 3 at `p`.
   so the premarking is `2 + 0 = 2`. Firing leaves 3 tokens at `p`,
   which covers the target of 1.
 
-The cover lemma below proves that any source meeting the computed demand
-can fire `t` and cover `target`. -/
+The lemma `fires_firingResult_cover_of_weakestPreMarking_le
+proves that any source marking larger or equal to the weakest premarking can fire `t` and cover `target`. -/
 def WeightedNet.weakestPreMarking (net : WeightedNet P T)
     (t : T) (target : Marking P) : Marking P := fun p =>
   net.pre p t + (target p - net.post p t)
 
-/-- Compute the sequence premarking for covering `target` by firing a list
-of transitions.
 
-The construction applies `weakestPreMarking` from right to left (fold right):
+/-- Compute the weakest premarking of a sequence of transitions for covering `target`.
+
+The result is the marking obtained by back propagating the weakest premarking
+from the target through the sequence of transitions.
 
 ```text
 weakestPreMarkingSequence []       target = target
@@ -150,12 +145,9 @@ weakestPreMarkingSequence (t::ts)  target =
   weakestPreMarking t (weakestPreMarkingSequence ts target).
 ```
 
-The result is the marking obtained by propagating the weakest premarking
-backwards from the target through the sequence of transitions.
-
-For example, at one place let `t₁` consume 2 tokens and produce 3, and let
-`t₂` consume 4 tokens and produce 2. For the sequence `[t₁, t₂]`,
-compute the weakest premarking (wpm) for `t₂` first, and then for `t₁`.
+For example, with a single place, let `t₁` consume 2 tokens and produce 3, and let
+`t₂` consume 4 tokens and produce 2.
+Compute the weakest premarking for the sequence `[t₁, t₂]`:
 
 * With a target of 3 tokens, the wpm before `t₂` is `4 + (3 - 2) = 5`.
   The wpm before `t₁` is then `2 + (5 - 3) = 4`. Firing the sequence
@@ -171,11 +163,10 @@ def WeightedNet.weakestPreMarkingSequence
   | t :: rest =>
       net.weakestPreMarking t (net.weakestPreMarkingSequence rest target)
 
-/-- The sequence premarking for covering `target` can be computed using
-any decomposition of the transition sequence `ts` into a prefix `ts₁` and a
-suffix `ts₂` with `ts = ts₁ ++ ts₂`.
+/-- The weakest premarking for a sequence `ts` for covering `target` can be computed using
+any decomposition `ts = ts₁ ++ ts₂`.
 
-First compute the premarking of `target` for `ts₂`, then use that intermediate
+First compute the weakest premarking of `target` for `ts₂`, then use that intermediate
 marking as the target for `ts₁`. -/
 theorem WeightedNet.weakestPreMarkingSequence_append
     (net : WeightedNet P T) (ts₁ ts₂ : List T) (target : Marking P) :
@@ -188,7 +179,7 @@ theorem WeightedNet.weakestPreMarkingSequence_append
       simp only [List.cons_append, WeightedNet.weakestPreMarkingSequence]
       rw [ih]
 
-/-- Any source marking at least as large as the one-step premarking can
+/-- Any source marking at least as large as the one-step weakest premarking can
 fire `t` and cover `target`. -/
 theorem WeightedNet.fires_firingResult_cover_of_weakestPreMarking_le
     (net : WeightedNet P T) (t : T) (target : Marking P)
@@ -210,7 +201,7 @@ theorem WeightedNet.fires_firingResult_cover_of_weakestPreMarking_le
     omega
   exact ⟨hfires, htarget⟩
 
-/-- Any source marking at least as large as the sequence premarking can
+/-- Any source marking at least as large as the sequence weakest premarking can
 fire `ts` and cover `target`. -/
 theorem WeightedNet.firesSequence_cover_of_weakestPreMarkingSequence_le
     (net : WeightedNet P T) (ts : List T)
@@ -231,7 +222,7 @@ theorem WeightedNet.firesSequence_cover_of_weakestPreMarkingSequence_le
 /-! ## Reachability -/
 
 /-- A marking `m'` is reachable from another marking `m` if there exists
-a finite firing sequence that takes `m` to `m'`. -/
+a finite firing sequence from `m` to `m'`. -/
 def WeightedNet.Reachable (net : WeightedNet P T)
     (m m' : Marking P) : Prop :=
   ∃ ts : List T, net.FiresSequence m ts m'
@@ -242,8 +233,7 @@ theorem WeightedNet.Reachable.refl (net : WeightedNet P T)
     (m : Marking P) : net.Reachable m m := by
   exact ⟨[], WeightedNet.FiresSequence.nil m⟩
 
-/-- Reachability is transitive: consecutive witnessing firing sequences can be
-concatenated. -/
+/-- Reachability is transitive. -/
 @[trans]
 theorem WeightedNet.Reachable.trans {net : WeightedNet P T}
     {m₁ m₂ m₃ : Marking P} (h₁ : net.Reachable m₁ m₂)
