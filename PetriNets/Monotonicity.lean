@@ -7,6 +7,7 @@ Authors: Franck Cassez
 module
 
 public import PetriNets.Reachability
+import Mathlib.Algebra.Order.Sub.Unbundled.Basic
 
 /-!
 # Monotonicity of weighted P/T nets
@@ -153,41 +154,61 @@ theorem WeightedNet.FiresSequence.fire_again
 
 /-! ## Combining growth sequences -/
 
-/-- Combine two firing sequences `σ₁` and `σ₂` starting at `src`.
-Each leaves every place with at least its starting token count.
-The sequence `σ₁` strictly increases every place in `A`, and
-`σ₂` strictly increases the token count at `q`.
+/-- Combine non-decreasing firing sequences `σ₁` and `σ₂` starting at `src`
+into a single non-decreasing firing sequence.
 
-After firing `σ₁` to reach `grownA`, replay `σ₂` from `grownA`.
-Since `src ≤ grownA`, monotonicity lets `σ₂` fire there and carry
-the extra tokens `grownA - src` through to its target. The concatenation
-`σ₁ ++ σ₂` thus strictly increases every place in `A ∪ {q}` and
-leaves every place with at least its starting token count. -/
+The sequence `σ₁` strictly increases every place in `A`, and
+`σ₂` strictly increases the polaces in the set `B`.
+
+The combination works as follows:
+1. Fire `σ₁` from `src` to reach `grownA`.
+2. as `src <[A] grownA` which implies `src ≤ grownA`, we can replay `σ₂` from `grownA`.
+3. as σ₂ is non-decreasing, σ₂ cannot undo (decrease) the strict growth of σ₁ on `A`.
+4. finally σ₂ strictly increases every place in `B`.
+5. overall the sequence `σ₁ ++ σ₂` strictly increases every place in `A ∪ B`.
+-/
 theorem WeightedNet.FiresSequence.combine_growth_firing_sequences
-    [DecidableEq P] (A : Finset P) (q : P)
-    {src grownA grownQ : Marking P} {labelsA labelsQ : List T}
-    (hgrowsA : WeightedNet.FiresSequence.GrowsOn net src labelsA grownA A)
-    (hgrowsQ : WeightedNet.FiresSequence.GrowsOn net src labelsQ grownQ {q}) :
+    [DecidableEq P] (A B : Finset P)
+    {src m₁ m₂ : Marking P} {σ₁ σ₂ : List T}
+    (hgrowsA : WeightedNet.FiresSequence.GrowsOn net src σ₁ m₁ A)
+    (hgrowsB : WeightedNet.FiresSequence.GrowsOn net src σ₂ m₂ B) :
     ∃ tgt,
       WeightedNet.FiresSequence.GrowsOn net src
-        (labelsA ++ labelsQ) tgt (insert q A) := by
-  let tgt := grownQ + (grownA - src)
-  have hgrowsAtQ : src <[q] grownQ :=
-    Marking.growsOn_singleton src grownQ q |>.mp hgrowsQ.2
-  have hreplayed := hgrowsQ.1.mono hgrowsA.2.1
-  refine ⟨tgt, hgrowsA.1.append hreplayed, ?_, ?_⟩
-  · intro p
-    exact (hgrowsAtQ.1 p).trans (by simp [tgt])
+        (σ₁ ++ σ₂) tgt (A ∪ B) := by
+  -- σ₂ can fire from m₁ since src ≤ m₁ (monotonicity of firing sequences).
+  have hFiresσ₂Fromm₁ := hgrowsB.1.mono hgrowsA.2.1
+  -- use the firing sequence σ1 ++ σ₂ from src that reaches m'₂ = m₂ + (m₁ - src)
+  let m'₂ := m₂ + (m₁ - src)
+  -- Prove some useful inequalities about the new marking m'₂
+  have h₁: src ≤ m₁ := hgrowsA.2.1
+  have h₂: m'₂ ≥ m₁ := by
+    calc
+      m'₂ = m₂ + (m₁ - src) := by rfl
+      _   = (m₂ + m₁) - src := (add_tsub_assoc_of_le h₁ m₂).symm
+      _   = (m₁ + m₂) - src := by rw [add_comm m₂ m₁]
+      _  = m₁ + (m₂ - src)  := (add_tsub_assoc_of_le  hgrowsB.2.1 m₁)
+      _ ≥ m₁ := by simp
+  have h₃: m'₂ ≥ m₂ := by
+    calc
+      m'₂ = m₂ + (m₁ - src) := rfl
+      _ ≥ m₂ := by simp
+  -- refine the goal and we need to show that m'₂ grows on A ∪ B
+  refine ⟨m'₂, hgrowsA.1.append hFiresσ₂Fromm₁, ?_ ⟩
+  constructor
+  -- src <= m'₂
+  · exact  h₁.trans h₂
+  -- show that src p < m'₂ p for p ∈ A ∪ B
   · intro p hp
-    rw [Finset.mem_insert] at hp
-    rcases hp with rfl | hp
-    · exact hgrowsAtQ.2.trans_le (by simp [tgt])
-    · have hgrowthAtP := hgrowsA.2.2 p hp
-      have hmonoAtP := hgrowsAtQ.1 p
-      change src p < grownQ p + (grownA p - src p)
-      exact (Nat.lt_add_of_pos_right
-        (Nat.sub_pos_of_lt hgrowthAtP)).trans_le
-          (Nat.add_le_add_right hmonoAtP (grownA p - src p))
+    rcases Finset.mem_union.mp hp with hpA | hpB
+    -- p ∈ A,  σ₁ strictly increases p
+    · have hq : src p < m₁ p := by
+        exact hgrowsA.2.2 p hpA
+      have hq' : m₁ p  ≤  m'₂ p := by exact h₂ p
+      exact hq.trans_le hq'
+    -- p ∈ B,  σ₂ strictly increases p
+    · have hq' : m₂ p ≤ m'₂ p := by exact h₃ p
+      have hq'' : src p < m₂ p := by exact hgrowsB.2.2 p hpB
+      exact hq''.trans_le hq'
 
 /-- Given, for each `p ∈ A`, a non-decreasing firing sequence from `src`
 that strictly grows `p`, combine these sequences into a single non-decreasing
@@ -213,8 +234,9 @@ theorem WeightedNet.FiresSequence.exists_combined_growth_from
       obtain ⟨labelsQ, grownQ, hgrowsQ⟩ :=
         hsegments q (by simp)
       obtain ⟨combined, hcombined⟩ :=
-        WeightedNet.FiresSequence.combine_growth_firing_sequences A q hgrowsA hgrowsQ
-      exact ⟨labelsA ++ labelsQ, combined, hcombined⟩
+        WeightedNet.FiresSequence.combine_growth_firing_sequences A {q} hgrowsA hgrowsQ
+      exact ⟨labelsA ++ labelsQ, combined, by
+        simpa only [Finset.union_singleton] using hcombined⟩
 
 /-- Given, for each `p ∈ A`, a non-decreasing firing sequence `σₚ` that
 ends at `base` and strictly grows `p`, combine them into a single
