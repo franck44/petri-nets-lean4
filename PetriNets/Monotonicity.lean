@@ -210,32 +210,42 @@ theorem WeightedNet.FiresSequence.combine_growth_firing_sequences
       have hq'' : src p < m₂ p := by exact hgrowsB.2.2 p hpB
       exact hq''.trans_le hq'
 
-/-- Given, for each `p ∈ A`, a non-decreasing firing sequence from `src`
-that strictly grows `p`, combine these sequences into a single non-decreasing
+/-- Given, for each `p ∈ A`, a firing sequence from `src`
+that strictly grows `p`, combine these sequences into a single
 firing sequence from `src` that strictly grows every place in `A`.
 
 For each `p ∈ A`, suppose a sequence `σₚ` fires from `src`, strictly
 increases the token count at `p`, and leaves every place with at least
-its starting token count. Replay each `σₚ` in turn from the marking reached
-so far. The resulting sequence fires from `src`, strictly increases every
-place in `A`, and leaves every place with at least its starting token count. -/
+its starting token count. We can replay each sequence in turn from the initial marking
+and this sequence will strictly grow every place in `A`.
+
+The proof uses the combination result `WeightedNet.FiresSequence.combine_growth_firing_sequences` to merge the individual growth sequences into a single sequence that grows all of `A`.
+-/
 theorem WeightedNet.FiresSequence.exists_combined_growth_from
     (src : Marking P) (A : Finset P)
-    (hsegments : ∀ p ∈ A, ∃ labels tgt,
-      WeightedNet.FiresSequence.GrowsOn net src labels tgt {p}) :
-    ∃ labels tgt,
-      WeightedNet.FiresSequence.GrowsOn net src labels tgt A := by
+    (hsegments : ∀ p ∈ A, ∃ σ tgt,
+      WeightedNet.FiresSequence.GrowsOn net src σ tgt {p}) :
+    ∃ σ tgt,
+      WeightedNet.FiresSequence.GrowsOn net src σ tgt A := by
+  -- we need to split p = q or p ≠ q
   classical
+  -- induction on set A
   induction A using Finset.induction with
   | empty => exact ⟨[], src, WeightedNet.FiresSequence.nil src, le_rfl, by simp⟩
-  | @insert q A hq ih =>
-      obtain ⟨labelsA, grownA, hgrowsA⟩ :=
+  -- set A is of the form `insert q B`
+  | @insert q B hq ih =>
+      -- Use the induction hypothesis on B to get the combined growth sequence σ_B
+      -- for the places in B
+      obtain ⟨σ_B, grownB, hgrowsB⟩ :=
         ih (fun p hp => hsegments p (by simp [hp]))
-      obtain ⟨labelsQ, grownQ, hgrowsQ⟩ :=
+      -- get the growth sequence σ_q for q
+      obtain ⟨σ_q, grownQ, hgrowsQ⟩ :=
         hsegments q (by simp)
+      -- Use the combine_growth_firing_sequences lemma to merge the sequences for B and {q}
       obtain ⟨combined, hcombined⟩ :=
-        WeightedNet.FiresSequence.combine_growth_firing_sequences A {q} hgrowsA hgrowsQ
-      exact ⟨labelsA ++ labelsQ, combined, by
+        WeightedNet.FiresSequence.combine_growth_firing_sequences B {q} hgrowsB hgrowsQ
+      -- we have a combined sequence σ_B ++ σ_q for A
+      exact ⟨σ_B ++ σ_q, combined, by
         simpa only [Finset.union_singleton] using hcombined⟩
 
 /-- Given, for each `p ∈ A`, a non-decreasing firing sequence `σₚ` that
