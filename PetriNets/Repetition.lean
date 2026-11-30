@@ -110,21 +110,29 @@ theorem WeightedNet.FiresSequence.repeat_with_budget
       · exact add_right_comm tgt _ _
       · rw [succ_nsmul, ← add_assoc, add_right_comm tgt]
 
-/-- If the effect from `src` to `tgt` gains at least one token at `p`,
-then repeating that effect `n + 1` times gains at least `n + 1` tokens
+/-- If `src - ts -> tgt` and `src p < tgt p`, its budgeted
+repetition of `n + 1` copies gains at least `n + 1` tokens
 at `p` relative to the budgeted source.
 
-The loss `src p - tgt p` is zero, so the budgeted source starts with
-`src p` tokens at `p`. The repeated effect ends with `tgt p` plus
-`n` times the gain `tgt p - src p`. -/
-theorem Marking.repeat_with_budget_gain_at
-    {src tgt : Marking P} {p : P} (hp : src p < tgt p) (n : ℕ) :
+The loss for `p` (`src p - tgt p`) is zero, and the gain for `p` (`tgt p - src p`) is positive.
+-/
+theorem WeightedNet.FiresSequence.repeat_with_budget_growsP
+    {src tgt : Marking P} {ts : List T} {p : P}
+    (hseq : net.FiresSequence src ts tgt) (hp : src p < tgt p) (n : ℕ) :
+    net.FiresSequence (src + n • (src - tgt))
+      (List.replicate (n + 1) ts).flatten (tgt + n • (tgt - src)) ∧
     (src + n • (src - tgt)) p + (n + 1) ≤
       (tgt + n • (tgt - src)) p := by
+  -- we know exactly how many tokens are gained at `p` for each repetition
+  -- use repeat_with_budget
+  refine ⟨hseq.repeat_with_budget n, ?_⟩
+  -- simplify goal
   change src p + n * (src p - tgt p) + (n + 1) ≤
     tgt p + n * (tgt p - src p)
-  have hgain := Nat.le_mul_of_pos_right n (Nat.sub_pos_of_lt hp)
-  rw [Nat.sub_eq_zero_of_le hp.le, Nat.mul_zero, Nat.add_zero]
+  -- we have src p - tgt p = 0 and can simplify the goal
+  simp [Nat.sub_eq_zero_of_le hp.le]
+  -- tgt p > src p so n ≤  n * (tgt p - src p)
+  have : n ≤ n * (tgt p - src p) := Nat.le_mul_of_pos_right n (Nat.sub_pos_of_lt hp)
   omega
 
 

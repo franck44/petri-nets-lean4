@@ -668,14 +668,14 @@ theorem WeightedNet.exists_concrete_replay_repeated_growsAt
         net.exists_concrete_replay_growsAt hexec hgrowth K
       let base := src.concretise (fun _ => L)
       let start := base + n • (base - reached)
-      refine ⟨start, _, ?_, hfire.repeat_with_budget n, ?_, ?_⟩
+      obtain ⟨hrepeated, hgain⟩ := hfire.repeat_with_budget_growsP hp n
+      refine ⟨start, _, ?_, hrepeated, hgain, ?_⟩
       · apply OmegaMarking.repeat_budget_le (src.concretise_toOmega_le _) _ n
         intro q hq
         have htq := net.omegaMTr_preserves_finite hexec hq
         apply (ENat.natCast_le_natCast.mp ?_).trans (hcover q)
         rw [src.concretise_apply_of_ne_top hq, tgt.concretise_apply_of_ne_top htq]
         exact hle q
-      · exact Marking.repeat_with_budget_gain_at hp n
       · intro _
         exact hcover.trans (by simp)
 
