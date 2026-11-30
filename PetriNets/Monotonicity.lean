@@ -116,7 +116,11 @@ def Marking.GrowsAt {α : Type*} [LE α] [LT α]
 notation:50 src " <[" p "] " tgt => Marking.GrowsAt src tgt p
 
 /-- `Marking.GrowsOn src tgt A` means that `src ≤ tgt` and `tgt` is strictly larger
-than `src` at every place in the finite set `A`. -/
+than `src` at every place in the finite set `A`.
+
+Although we do ot provide a notation for growth on a set, we may
+use `src <[A] tgt` in the documentation.
+-/
 def Marking.GrowsOn {α : Type*} [LE α] [LT α]
     (src tgt : P → α) (A : Finset P) : Prop :=
   src ≤ tgt ∧ ∀ p ∈ A, src p < tgt p
@@ -160,12 +164,25 @@ into a single non-decreasing firing sequence.
 The sequence `σ₁` strictly increases every place in `A`, and
 `σ₂` strictly increases the polaces in the set `B`.
 
+It follows that from the two firing sequences
+```text
+              ╭── σ₁ ──▶ m₁ and src <[A] m₁
+src ──────────┤
+              ╰── σ₂ ──▶ m₂ and src <[B] m₂
+```
+we can construct the combined sequence
+```text
+src ── σ₁ ──▶ m₁ ── σ₂ ──▶ m₂ + (m₁ - src) = tgt  and src <[A ∪ B] tgt
+```
+
 The combination works as follows:
 1. Fire `σ₁` from `src` to reach `grownA`.
 2. as `src <[A] grownA` which implies `src ≤ grownA`, we can replay `σ₂` from `grownA`.
 3. as σ₂ is non-decreasing, σ₂ cannot undo (decrease) the strict growth of σ₁ on `A`.
 4. finally σ₂ strictly increases every place in `B`.
 5. overall the sequence `σ₁ ++ σ₂` strictly increases every place in `A ∪ B`.
+
+
 -/
 theorem WeightedNet.FiresSequence.combine_growth_firing_sequences
     [DecidableEq P] (A B : Finset P)
@@ -220,6 +237,21 @@ its starting token count. We can replay each sequence in turn from the initial m
 and this sequence will strictly grow every place in `A`.
 
 The proof uses the combination result `WeightedNet.FiresSequence.combine_growth_firing_sequences` to merge the individual growth sequences into a single sequence that grows all of `A`.
+
+For the empty set `A`, the combined growth sequence is simply the empty sequence, and the target marking is the source marking itself.
+For the non-empty set `A`, we can split `A` as `{q} ∪ B` with `q ∈ A` and `B = A \ {q}`.
+It follows that induction hypothesis holds for `B` that is a smaller set than `A`, and we have:
+
+```text
+      ╭── σ_B ──▶ grownB  and src <[B] grownB
+src ──┤
+      ╰── σ_q ──▶ grownQ  and src <[{q}] grownQ
+```
+Using the combination lemma `WeightedNet.FiresSequence.combine_growth_firing_sequences`,
+we can obtain a growing firing sequence :
+```text
+src ── σ_B ──▶ grownB ── σ_q ──▶ tgt  and src <[A] tgt
+```
 -/
 theorem WeightedNet.FiresSequence.exists_combined_growth_from
     (src : Marking P) (A : Finset P)
@@ -248,14 +280,29 @@ theorem WeightedNet.FiresSequence.exists_combined_growth_from
       exact ⟨σ_B ++ σ_q, combined, by
         simpa only [Finset.union_singleton] using hcombined⟩
 
-/-- Given, for each `p ∈ A`, a non-decreasing firing sequence `σₚ` that
-ends at `base` and strictly grows `p`, combine them into a single
-non-decreasing firing sequence from `base` that strictly grows every
-place in `A`.
+/-- If foreach place `pᵢ ∈ A`, we have a firing sequence `σᵢ` from `srcᵢ` to `base` that
+ensures `srcᵢ <[pᵢ] base`, we can combine and shift the sequences  into a single
+firing sequence `σ` from `base` to reach `tgt` with `base <[A] tgt`.
 
-Each `σₚ` can fire again from `base` because its original source is
-at most `base`. The replays now share the same source, so
-`exists_combined_growth_from` combines them. -/
+
+Assume each original sequence starts at `srcᵢ` and is such that `srcᵢ <[pᵢ] base`:
+
+```text
+src₁ ── σ₁ ──╮
+src₂ ── σ₂ ──┼──▶ base and srcᵢ <[pᵢ] base
+  ⋮            │
+srcₙ ── σₙ ──╯
+```
+
+First since `srcᵢ ≤ base`, each `σᵢ` can fire again from `base` and we can obtain firing sequences
+```text
+base ── σᵢ ──▶ tgtᵢ = base + (base - srcᵢ)  and base <[pᵢ] tgtᵢ
+```
+Second, we can use our same-source combination lemma to obtain a strictly growing firing sequence from `base`:
+```text
+base ── σ ──▶ tgt with base <[A] tgt
+```
+-/
 theorem WeightedNet.FiresSequence.exists_combined_growth
     (base : Marking P) (A : Finset P)
     (hsegments : ∀ p ∈ A, ∃ src ts,
