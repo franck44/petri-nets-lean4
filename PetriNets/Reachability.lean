@@ -70,6 +70,13 @@ theorem WeightedNet.firingSequenceResult_cons
       net.firingSequenceResult (net.firingResult src t) ts :=
   rfl
 
+/-- Compute the firing result of a concatenation of two sequences. -/
+theorem WeightedNet.firingSequenceResult_append
+    (net : WeightedNet P T) (src : Marking P) (ts₁ ts₂ : List T) :
+    net.firingSequenceResult src (ts₁ ++ ts₂) =
+      net.firingSequenceResult (net.firingSequenceResult src ts₁) ts₂ := by
+  simp only [WeightedNet.firingSequenceResult, List.foldl_append]
+
 /-- The target of a valid firing sequence is exactly the marking computed by
 `firingSequenceResult`. -/
 theorem WeightedNet.FiresSequence.eq_firingSequenceResult
@@ -99,6 +106,17 @@ theorem WeightedNet.FiresSequence.append
   | cons head tail ih =>
       exact WeightedNet.FiresSequence.cons head (ih h₂)
 
+/-- The result of firing two consecutive firing sequences is the firing result of
+their concatenation. -/
+theorem WeightedNet.FiresSequence.append_firingSequenceResult
+    {src i tgt : Marking P} {ts₁ ts₂ : List T}
+    (h₁ : net.FiresSequence src ts₁ i)
+    (h₂ : net.FiresSequence i ts₂ tgt) :
+    net.FiresSequence src (ts₁ ++ ts₂) (net.firingSequenceResult src (ts₁ ++ ts₂)) := by
+  have h := h₁.append h₂
+  rw [← h.eq_firingSequenceResult]
+  exact h
+
 /-- A transition sequence has a unique target marking when fired from a
 source marking. -/
 theorem WeightedNet.FiresSequence.deterministic
@@ -109,7 +127,7 @@ theorem WeightedNet.FiresSequence.deterministic
 
 /-! ## Weakest predecessor markings -/
 
-/-- Compute the one-step premarking for covering `target` by firing `t`.
+/-- Compute the one-step weakest premarking for covering `target` by firing `t`.
 The weakest premarking is the minimal marking from which firing `t` can cover the `target`.
 It is defined by:
 ```text
