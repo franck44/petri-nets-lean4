@@ -193,7 +193,7 @@ theorem WeightedNet.FiresSequence.combine_growth_firing_sequences
       WeightedNet.FiresSequence.GrowsOn net src
         (σ₁ ++ σ₂) tgt (A ∪ B) := by
   -- σ₂ can fire from m₁ since src ≤ m₁ (monotonicity of firing sequences).
-  have hFiresσ₂Fromm₁ := hgrowsB.1.mono hgrowsA.2.1
+  have hFiresσ₂FromMm₁ := hgrowsB.1.mono hgrowsA.2.1
   -- use the firing sequence σ1 ++ σ₂ from src that reaches m'₂ = m₂ + (m₁ - src)
   let m'₂ := m₂ + (m₁ - src)
   -- Prove some useful inequalities about the new marking m'₂
@@ -210,7 +210,7 @@ theorem WeightedNet.FiresSequence.combine_growth_firing_sequences
       m'₂ = m₂ + (m₁ - src) := rfl
       _ ≥ m₂ := by simp
   -- refine the goal and we need to show that m'₂ grows on A ∪ B
-  refine ⟨m'₂, hgrowsA.1.append hFiresσ₂Fromm₁, ?_ ⟩
+  refine ⟨m'₂, hgrowsA.1.append hFiresσ₂FromMm₁, ?_ ⟩
   constructor
   -- src <= m'₂
   · exact  h₁.trans h₂
@@ -303,18 +303,23 @@ Second, we can use our same-source combination lemma to obtain a strictly growin
 base ── σ ──▶ tgt with base <[A] tgt
 ```
 -/
-theorem WeightedNet.FiresSequence.exists_combined_growth
+theorem WeightedNet.FiresSequence.exists_combined_growth_shifted
     (base : Marking P) (A : Finset P)
-    (hsegments : ∀ p ∈ A, ∃ src ts,
-      net.FiresSequence src ts base ∧ src <[p] base) :
-    ∃ ts tgt,
-      WeightedNet.FiresSequence.GrowsOn net base ts tgt A := by
+    (hgrowsp : ∀ p ∈ A, ∃ src σ,
+      net.FiresSequence src σ base ∧ src <[p] base) :
+    ∃ σ tgt,
+      WeightedNet.FiresSequence.GrowsOn net base σ tgt A := by
   classical
+  -- Get the combined growth sequence from the individual sequences for each place in A
   apply WeightedNet.FiresSequence.exists_combined_growth_from base A
+  -- Show that for each `p ∈ A`, there exists a growth sequence from `base` that grows `p`
   intro p hp
-  obtain ⟨src, ts, hseq, hgrows⟩ := hsegments p hp
-  refine ⟨ts, base + (base - src), hseq.fire_again hgrows.1, ?_⟩
+  -- get a growing sequence for place `p` from `src` to `base`
+  obtain ⟨src, σ, hseq, hgrows⟩ := hgrowsp p hp
+  -- Show that the sequence can fire from `base`
+  refine ⟨σ, base + (base - src), hseq.fire_again hgrows.1, ?_⟩
   rw [Marking.growsOn_singleton]
+  -- The target marking `tgt` is `base + (base - src)` and it grows `p` from `base`
   exact ⟨by simp, by simp [Nat.sub_pos_of_lt hgrows.2]⟩
 
 end PetriNet
