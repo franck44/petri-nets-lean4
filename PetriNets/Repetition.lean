@@ -116,7 +116,7 @@ at `p` relative to the budgeted source.
 
 The loss for `p` (`src p - tgt p`) is zero, and the gain for `p` (`tgt p - src p`) is positive.
 -/
-theorem WeightedNet.FiresSequence.repeat_with_budget_growsP
+theorem WeightedNet.FiresSequence.repeat_with_budget_grows_at
     {src tgt : Marking P} {ts : List T} {p : P}
     (hseq : net.FiresSequence src ts tgt) (hp : src p < tgt p) (n : ℕ) :
     net.FiresSequence (src + n • (src - tgt))

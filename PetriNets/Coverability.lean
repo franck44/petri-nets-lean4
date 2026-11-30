@@ -668,7 +668,7 @@ theorem WeightedNet.exists_concrete_replay_repeated_growsAt
         net.exists_concrete_replay_growsAt hexec hgrowth K
       let base := src.concretise (fun _ => L)
       let start := base + n • (base - reached)
-      obtain ⟨hrepeated, hgain⟩ := hfire.repeat_with_budget_growsP hp n
+      obtain ⟨hrepeated, hgain⟩ := hfire.repeat_with_budget_grows_at hp n
       refine ⟨start, _, ?_, hrepeated, hgain, ?_⟩
       · apply OmegaMarking.repeat_budget_le (src.concretise_toOmega_le _) _ n
         intro q hq
