@@ -102,15 +102,6 @@ abbrev Marking (P : Type*) := P → ℕ
 
 variable {P T : Type*}
 
-/-- If we view two markings `src` and `tgt` as the source and target of a firing,
-`src - tgt = loss` is the net loss and `tgt - src = gain` is the net gain of the firing.
-Adding the loss back to `tgt` gives the same marking as adding the gain
-to `src`, i.e. `tgt + loss = src + gain`. -/
-theorem Marking.loss_gain_balance (src tgt : Marking P) :
-    tgt + (src - tgt) = src + (tgt - src) := by
-  funext p
-  simp only [Pi.add_apply, Pi.sub_apply, add_tsub_eq_max, max_comm (tgt p)]
-
 /-! ## Enabledness and firing -/
 
 /-- A transition `t` is enabled when every place `p` contains at least the number of
