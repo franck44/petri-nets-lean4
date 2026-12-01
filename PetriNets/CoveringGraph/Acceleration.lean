@@ -6,14 +6,13 @@ Authors: Franck Cassez
 
 module
 
-public import PetriNets.Coverability
+public import PetriNets.OmegaMarking.Acceleration
 public import PetriNets.Monotonicity
 
 /-!
 # Acceleration of ω-markings
 
-Provides acceleration of ω-markings and proves when acceleration preserves
-coverability in a weighted P/T net.
+Provides results on when acceleration preserves coverability in a weighted P/T net.
 
 ## References
 
@@ -61,38 +60,6 @@ theorem mem_omegaPlaces {P : Type*} [Fintype P]
   classical
   simp [omegaPlaces]
 
-/-! ## Acceleration -/
-
-/-- `accelerate A m` is the ω-marking obtained from `m` by replacing the
-values at the chosen set `A` of places by `ω`. At every place outside `A`, it
-retains the value of `m`. The set `A` records exactly which places are
-accelerated. -/
-noncomputable def accelerate {P : Type*} (A : Set P)
-    (m : OmegaMarking P) : OmegaMarking P := by
-  classical
-  exact fun p => if p ∈ A then ⊤ else m p
-
-/-- Executable acceleration for a finite set of places. -/
-def accelerateFinset {P : Type*} [DecidableEq P] (A : Finset P)
-    (m : OmegaMarking P) : OmegaMarking P :=
-  fun p => if p ∈ A then ⊤ else m p
-
-/-- A place selected for acceleration has value `ω`. -/
-@[simp]
-theorem accelerate_apply_of_mem {P : Type*} {A : Set P}
-    {m : OmegaMarking P} {p : P} (hp : p ∈ A) :
-    accelerate A m p = ⊤ := by
-  classical
-  simp [accelerate, hp]
-
-/-- A place not selected for acceleration retains its original value. -/
-@[simp]
-theorem accelerate_apply_of_not_mem {P : Type*} {A : Set P}
-    {m : OmegaMarking P} {p : P} (hp : p ∉ A) :
-    accelerate A m p = m p := by
-  classical
-  simp [accelerate, hp]
-
 end OmegaMarking
 
 /-! ## Coverability under acceleration -/
@@ -131,15 +98,15 @@ theorem WeightedNet.omegaCoverableFrom_accelerate_of_growsAt
   · simpa [OmegaMarking.concretiseUniform, OmegaMarking.accelerate, hq] using
       (hc_tgtAbove q).trans (h_tgtAbove' q)
 
-/-- Suppose `tgt` is ω-coverable from `m₀`. For each `p ∈ A`, suppose
-there is an ω-firing sequence ending at `tgt` from a source at most `tgt`
-and strictly smaller at `p`. Then setting all places in the finite set
-`A` to ω preserves ω-coverability from `m₀`.
+/-- Generalise single-place acceleration to a set of places.
 
-Accelerate one place at a time. For the next place `p`, set the already
-accelerated places to ω at both ends of its witness execution. This gives
-an execution ending at the current target and leaves strict growth at
-`p` intact. The single-place theorem then accelerates `p`. -/
+Given omega firing sequences `src_p - σ_p -> tgt` that stricly grows `p`
+(and are non-decreasing at all other places), it `tgt` is coverable, then `tgt`
+accelerated at `A` is also coverable.
+
+The proof applies the single-place acceleration theorem iteratively to each
+place in `A`. Because each acceleration is non-decreasing at all other places, the single-place theorem can be applied iteratively.
+There is no specific order required to accelerate the places in `A`. -/
 theorem WeightedNet.omegaCoverableFrom_accelerateFinset_of_growsAt
     {P T : Type*} [Fintype P] [DecidableEq P] {net : WeightedNet P T}
     {m₀ : Marking P} {tgt : OmegaMarking P} (A : Finset P)
@@ -150,26 +117,25 @@ theorem WeightedNet.omegaCoverableFrom_accelerateFinset_of_growsAt
   classical
   induction A using Finset.induction with
   | empty =>
+      -- iwe accelerate ∅, the target remains the same
       have heq : OmegaMarking.accelerateFinset ∅ tgt = tgt := by
         funext q
         simp [OmegaMarking.accelerateFinset]
-      rw [heq]
-      exact htgt
+      simpa [heq]
   | @insert p A hp ih =>
+      -- accelerate the places already in A
       have hcover := ih (fun q hq => hwitness q (Finset.mem_insert_of_mem hq))
       obtain ⟨src, ts, hexec, hgrowth⟩ := hwitness p (Finset.mem_insert_self p A)
+      -- lift the witness by adding ω at the already accelerated places
       let d : OmegaMarking P := fun q => if q ∈ A then ⊤ else 0
       have ht : tgt + d = OmegaMarking.accelerateFinset A tgt := by
         funext q
         by_cases hq : q ∈ A <;> simp [d, OmegaMarking.accelerateFinset, hq]
-      have hstep := net.omegaCoverableFrom_accelerate_of_growsAt
-        (ht.symm ▸ hcover) (net.omegaMTr_add hexec d)
-        (show (src + d) <[p] (tgt + d) from
-          ⟨add_le_add_left hgrowth.1 d, by simpa [d, hp] using hgrowth.2⟩)
-      rw [ht] at hstep
-      convert hstep using 1
-      funext q
-      by_cases hq : q = p <;> simp [OmegaMarking.accelerateFinset,
-        OmegaMarking.accelerate, hq]
+      have hgrowth' : (src + d) <[p] (tgt + d) :=
+        ⟨add_le_add_left hgrowth.1 d, by simpa [d, hp] using hgrowth.2⟩
+      -- accelerate p using the lifted witness
+      rw [← OmegaMarking.accelerate_singleton_accelerateFinset, ← ht]
+      exact net.omegaCoverableFrom_accelerate_of_growsAt
+        (ht.symm ▸ hcover) (net.omegaMTr_add hexec d) hgrowth'
 
 end PetriNet
