@@ -183,7 +183,6 @@ theorem WeightedNet.OmegaFires.mono
   · -- show that tgt₁ ≤ tgt₂ i.e. tgt₁ ≤ tgt₁ + d
     simp
 
-
 /-! ## ω-marking transition system -/
 
 /-- The ω-marking semantics of `net` as a labelled transition
@@ -217,16 +216,16 @@ theorem WeightedNet.omegaMTr_add
 
 /-- The weakest ω-marking from which firing `t` can cover `target`.
 
-It is the ω-marking analogue of `weakestPreMarking`: at every place it
-contains the finite pre-incidence weight, together with the part of the target
-demand not supplied by the post-incidence weight. -/
+It is the ω-marking counterpart of `weakestPreMarking`: at every place it
+contains the finite pre-incidence token count, together with the part of the target
+not supplied by the post-incidence token count. -/
 def WeightedNet.weakestPreOmegaMarking
     (net : WeightedNet P T) (t : T) (target : OmegaMarking P) :
     OmegaMarking P := fun p =>
   net.pre p t + (target p - net.post p t)
 
 /-- The ω-valued and concrete weakest predecessor constructions agree on
-concrete target markings. -/
+concrete target markings (up to coercion). -/
 theorem WeightedNet.weakestPreOmegaMarking_coe
     (net : WeightedNet P T) (t : T) (target : Marking P) :
     net.weakestPreOmegaMarking t target = net.weakestPreMarking t target := by
@@ -235,27 +234,25 @@ theorem WeightedNet.weakestPreOmegaMarking_coe
 
 /-- Propagate an ω-marking target backwards across an ω-firing.
 
-If `t` fires from `src` to `tgt` and `target ≤ tgt`, then the weakest
-ω-marking sufficient to cover `target` lies below `src`. -/
+If `src - t -> tgt` and `target ≤ tgt`, then the weakest
+ω-marking sufficient to cover `target` is below `src`. -/
 theorem WeightedNet.weakestPreOmegaMarking_le_of_omegaFires
     {src tgt target : OmegaMarking P} {t : T}
     (hfires : net.OmegaFires src t tgt) (htarget : target ≤ tgt) :
     net.weakestPreOmegaMarking t target ≤ src := by
   intro p
-  have hremaining : target p - net.post p t ≤
-      src p - net.pre p t := by
-    calc
-      target p - net.post p t ≤ tgt p - net.post p t :=
-        tsub_le_tsub_right (htarget p) _
-      _ = (src p - net.pre p t + net.post p t) - net.post p t := by
-        rw [hfires.2 p]
-      _ ≤ src p - net.pre p t := add_tsub_le_right
+  -- The post-incidence count is finite, so it can be cancelled in ℕ∞.
+  have hpostnotω := ENat.natCast_ne_top (net.post p t)
+  have hpost := ENat.addLECancellable_of_ne_top hpostnotω
+  have htgtcount := hfires.2 p
   change (net.pre p t : ℕ∞) + (target p - net.post p t) ≤ src p
   calc
     (net.pre p t : ℕ∞) + (target p - net.post p t) ≤
-        net.pre p t + (src p - net.pre p t) :=
-      add_le_add le_rfl hremaining
-    _ = src p := add_tsub_cancel_of_le (hfires.1 p)
+        net.pre p t + (tgt p - net.post p t) :=
+      add_le_add le_rfl (tsub_le_tsub_right (htarget p) _)
+    _ = src p := by
+      rw [htgtcount, hpost.add_tsub_cancel_right,
+        add_tsub_cancel_of_le (hfires.1 p)]
 
 /-! ## Relation with concrete firing semantics -/
 
