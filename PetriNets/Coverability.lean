@@ -292,24 +292,23 @@ private theorem WeightedNet.weakestPreMarkingSequence_le_of_omegaMTr
 
 /-! ## Concrete replay of ω-firing sequences -/
 
-/-- Every concrete marking `c` below an ω-marking `m` is covered by a concretisation
+/-- Every concrete marking `c ≤ ωm` is covered by a concretisation
 using one uniform bound for all ω-places. -/
 private theorem OmegaMarking.exists_uniform_concretise_ge [Fintype P]
     {m : OmegaMarking P} {c : Marking P} (hle : c ≤ m) :
     ∃ L : ℕ, c ≤ m.concretiseUniform L := by
-  -- We choose a uniform bound `L` as the largest value in `c`.
+  -- We choose the supremum over `c` as the uniform bound.
   let L := Finset.univ.sup c
-  let uniformcConcrete := m.concretiseUniform L
-  refine ⟨L, ?_⟩
+  use L
+  -- we have to prove `c p ≤ concretiseUniform L p` for all `p`
   intro q
+  -- consider the case where `m q = ⊤`
   by_cases hq : m q = ⊤
-  · have hmax : c q ≤ L := Finset.le_sup (Finset.mem_univ q)
-    simpa [uniformcConcrete, hq] using hmax
-  · have hvalue : (uniformcConcrete q : ℕ∞) = m q :=
-      m.concretise_apply_of_ne_top hq
-    have hqle := hle q
-    rw [← hvalue] at hqle
-    simpa using hqle
+  · rw [concretise_apply_of_eq_top hq]
+    exact Finset.le_sup (Finset.mem_univ q)
+  · apply ENat.natCast_le_natCast.mp
+    rw [concretise_apply_of_ne_top hq]
+    exact hle q
 
 /-- Replay an ω-execution concretely using enough tokens at the
 source's ω-places to cover the target demand. -/
