@@ -13,7 +13,7 @@ import PetriNets.Repetition
 /-!
 # Coverability
 
-Provides coverability for weighted P/T nets, including ω-markings,
+Provides coverability definitions and results for weighted P/T nets, including ω-markings,
 ω-firing semantics, and concretisations.
 
 A marking `m` is coverable from an initial marking `m₀` when some marking
@@ -39,8 +39,10 @@ variable {P T : Type*} {net : WeightedNet P T}
 /-! ## ω-markings and concretisations -/
 
 /-- An ω-marking assigns either a natural-number token count or `ω` to each
-place. The value `ω`, represented by `⊤` (top), denotes an arbitrarily large token
-count. Mathlib's extended natural numbers `ℕ∞` are defined using `WithTop ℕ`.
+place. To represent ω-markings, we can lift use Mathlib's extended natural
+numbers `ℕ∞ = WithTop ℕ`.
+The value `ω` is represented by `⊤` (top), and denotes an arbitrarily large token
+count.
 
 The order and arithmetic come from `ℕ∞ = WithTop ℕ`. In particular, for every
 finite `n : ℕ`, we have `n ≤ ω`, `ω + n = n + ω = ω`, and `ω - n = ω`.
@@ -49,21 +51,7 @@ labelled `ω` leaves that place labelled `ω`. We do not need to give `ω - ω`
 a weighted P/T net interpretation because arc weights are always finite. -/
 abbrev OmegaMarking (P : Type*) := P → ℕ∞
 
-namespace OmegaMarking
-
-/-- Two distinct comparable ω-markings differ strictly at some place. -/
-theorem exists_place_lt_of_le_of_ne {m m' : OmegaMarking P}
-    (hle : m ≤ m') (hne : m ≠ m') :
-    ∃ p, m p < m' p := by
-  by_contra h
-  push Not at h
-  apply hne
-  funext p
-  exact le_antisymm (hle p) (h p)
-
-end OmegaMarking
-
-/-- Lift a concrete marking into an ω-markings. Every finite token count
+/-- Lift a concrete marking into an ω-marking. Every finite token count
 is mapped to the corresponding value in `ℕ∞`; no place is mapped to
 `ω`. -/
 def Marking.toOmega (m : Marking P) : OmegaMarking P :=
@@ -83,50 +71,48 @@ concrete marking and `mω` an ω-marking, and Lean interprets it as
 instance : Coe (Marking P) (OmegaMarking P) where
   coe := Marking.toOmega
 
-/-- Concretise an ω-marking by replacing every `ω` component with a prescribed
-reserve, while retaining the exact value of every finite component.
+/-- Concretise an ω-marking by replacing every `ω` component with the same
+reserve `K`, while retaining the values of non-ω components.
 
 ```text
-concretise (3, ω, 5, ω) (r₀, r₁, r₂, r₃) = (3, r₁, 5, r₃)
+concretiseUniform (3, ω, 5, ω) K = (3, K, 5, K)
 ```
 -/
-def OmegaMarking.concretise
-    (m : OmegaMarking P) (reserve : Marking P) : Marking P :=
-  fun p => if m p = ⊤ then reserve p else (m p).toNat
+def OmegaMarking.concretiseUniform
+    (m : OmegaMarking P) (K : ℕ) : Marking P :=
+  fun p => if m p = ⊤ then K else (m p).toNat
+
+/-- At an `ω` component, `concretiseUniform` uses the supplied reserve. -/
+@[simp]
+theorem OmegaMarking.concretise_apply_of_eq_top
+    {m : OmegaMarking P} {K : ℕ} {p : P}
+    (hp : m p = ⊤) :
+    m.concretiseUniform K p = K := by
+  simp [OmegaMarking.concretiseUniform, hp]
+
+/-- At a finite component, `concretiseUniform` retains its exact natural value. -/
+theorem OmegaMarking.concretise_apply_of_ne_top
+    {m : OmegaMarking P} {K : ℕ} {p : P}
+    (hp : m p ≠ ⊤) :
+    (m.concretiseUniform K p : ℕ∞) = m p := by
+  simp only [OmegaMarking.concretiseUniform, hp, ↓reduceIte]
+  exact ENat.natCast_toNat hp
 
 /-- A concretisation is below its ω-marking. -/
 theorem OmegaMarking.concretise_toOmega_le
-    (m : OmegaMarking P) (reserve : Marking P) :
-    m.concretise reserve ≤ m := by
+    (m : OmegaMarking P) (K : ℕ) :
+    m.concretiseUniform K ≤ m := by
   intro p
   by_cases hp : m p = ⊤
-  · simp [OmegaMarking.concretise, hp]
-  · simp only [Marking.toOmega_apply, OmegaMarking.concretise, hp,
-      ↓reduceIte]
-    exact (ENat.natCast_toNat hp).le
+  · rw [Marking.toOmega_apply, concretise_apply_of_eq_top (K := K) hp, hp]
+    exact le_top
+  · exact (concretise_apply_of_ne_top hp).le
 
-/-- At an `ω` component, `concretise` uses the supplied reserve. -/
-@[simp]
-theorem OmegaMarking.concretise_apply_of_eq_top
-    {m : OmegaMarking P} {reserve : Marking P} {p : P}
-    (hp : m p = ⊤) :
-    m.concretise reserve p = reserve p := by
-  simp [OmegaMarking.concretise, hp]
-
-/-- At a finite component, `concretise` retains its exact natural value. -/
-theorem OmegaMarking.concretise_apply_of_ne_top
-    {m : OmegaMarking P} {reserve : Marking P} {p : P}
-    (hp : m p ≠ ⊤) :
-    (m.concretise reserve p : ℕ∞) = m p := by
-  simp only [OmegaMarking.concretise, hp, ↓reduceIte]
-  exact ENat.natCast_toNat hp
 
 /-! ## ω-firing semantics -/
 
-/-- A transition is enabled at an ω-marking when every place contains at
-least its finite pre-incidence weight. A place labelled `ω` satisfies every
-finite pre-incidence requirement, so it never prevents a transition from
-being enabled. -/
+/-- A transition is enabled at an ω-marking when the ω-marking
+is larger than the pre-incidence weight of the transition. -/
 def WeightedNet.OmegaEnabled (net : WeightedNet P T)
     (m : OmegaMarking P) (t : T) : Prop :=
   ∀ p, (net.pre p t : ℕ∞) ≤ m p
@@ -140,7 +126,7 @@ theorem WeightedNet.OmegaEnabled.mono
   intro p
   exact (h p).trans (hleq p)
 
-/-- The ω-marking obtained by applying the token update of `t` to `m`.
+/-- The ω-marking obtained by firing `t` from `m`.
 
 As for `firingResult`, this function is defined whether or not `t` is
 enabled; `OmegaFires` additionally requires enabledness. -/
@@ -163,42 +149,39 @@ theorem WeightedNet.OmegaFires.add
     (hfires : net.OmegaFires src t tgt) (d : OmegaMarking P) :
     net.OmegaFires (src + d) t (tgt + d) := by
   constructor
+  -- enabledness
   · exact hfires.1.mono (by simp)
+  -- equality of the target after firing
   · intro p
-    change tgt p + d p =
-      (src p + d p) - net.pre p t + net.post p t
-    rw [hfires.2 p]
-    rw [add_assoc, add_comm (net.post p t : ℕ∞) (d p), ← add_assoc]
-    exact congrArg (· + (net.post p t : ℕ∞))
-      ((ENat.addLECancellable_of_ne_top
-        (ENat.natCast_ne_top (net.pre p t))).tsub_add_eq_add_tsub
-          (hfires.1 p))
-
-/-- Firing preserves every component already equal to `ω`. -/
-theorem WeightedNet.OmegaFires.preserves_top
-    {src tgt : OmegaMarking P} {t : T}
-    (hfires : net.OmegaFires src t tgt) {p : P} (hp : src p = ⊤) :
-    tgt p = ⊤ := by
-  rw [hfires.2 p, hp]
-  simp
+    -- arithmetic on ℕ∞
+    have hpre := ENat.addLECancellable_of_ne_top (ENat.natCast_ne_top (net.pre p t))
+    have hsub : src p - net.pre p t + d p = (src p + d p) - net.pre p t :=
+      hpre.tsub_add_eq_add_tsub (hfires.1 p)
+    calc
+      tgt p + d p = src p - net.pre p t + net.post p t + d p := by rw [hfires.2 p]
+      _ = (src p - net.pre p t + d p) + net.post p t := add_right_comm _ _ _
+      _ = (src p + d p) - net.pre p t + net.post p t := by rw [hsub]
 
 /-- Suppose `src₁ ≤ src₂` and transition `t` fires from `src₁` to `tgt₁`.
-Then `t` also fires from `src₂` to some `tgt₂`, and `tgt₁ ≤ tgt₂`. Thus,
-starting with at least as many tokens at every place preserves the pointwise
-order after firing the same transition. -/
+Then `t` also fires from `src₂` to some `tgt₂`, and `tgt₁ ≤ tgt₂`. -/
 theorem WeightedNet.OmegaFires.mono
     {src₁ src₂ tgt₁ : OmegaMarking P} {t : T}
     (h₁ : net.OmegaFires src₁ t tgt₁)
     (hleq : src₁ ≤ src₂) :
     ∃ tgt₂, net.OmegaFires src₂ t tgt₂ ∧ tgt₁ ≤ tgt₂ := by
-  let tgt₂ : OmegaMarking P :=
-    fun p => src₂ p - net.pre p t + net.post p t
-  have h₂ : net.OmegaFires src₂ t tgt₂ :=
-    ⟨h₁.1.mono hleq, fun _ => rfl⟩
-  refine ⟨tgt₂, h₂, ?_⟩
-  intro p
-  rw [h₁.2 p, h₂.2 p]
-  exact add_le_add (tsub_le_tsub_right (hleq p) _) le_rfl
+  -- we show that src1 +_d - t -> tgt₁ + d, with d = src₂ - src₁
+  let d := src₂ - src₁
+  -- use tgt₂ = tgt₁ + d as the new target
+  use tgt₁ + d
+  -- prove Fires and inequality between tgt₁ and tgt₂
+  constructor
+  · -- show that src₂ = src₁ + d
+    have hsrc₂ : src₂ = src₁ + d := by
+      rw [add_comm, tsub_add_cancel_of_le hleq]
+    rw [hsrc₂]
+    exact h₁.add d
+  · -- show that tgt₁ ≤ tgt₂ i.e. tgt₁ ≤ tgt₁ + d
+    simp
 
 /-- A transition is enabled at an ω-marking exactly when it can fire to some
 ω-marking. -/
@@ -562,10 +545,10 @@ theorem WeightedNet.exists_finite_firing_cover_of_omegaFires
 using one uniform bound for all ω-places. -/
 private theorem OmegaMarking.exists_uniform_concretise_ge [Fintype P]
     {m : OmegaMarking P} {c : Marking P} (hle : c ≤ m) :
-    ∃ L : ℕ, c ≤ m.concretise (fun _ => L) := by
+    ∃ L : ℕ, c ≤ m.concretiseUniform L := by
   -- We choose a uniform bound `L` as the largest value in `c`.
   let L := Finset.univ.sup c
-  let uniformcConcrete := m.concretise (fun _ => L)
+  let uniformcConcrete := m.concretiseUniform L
   refine ⟨L, ?_⟩
   intro q
   by_cases hq : m q = ⊤
@@ -585,9 +568,9 @@ private theorem WeightedNet.exists_concrete_replay
     (hexec : net.omegaMarkingLTS.MTr src ts tgt)
     (K : ℕ) :
     ∃ (L : ℕ) (reached : Marking P),
-      net.FiresSequence (src.concretise (fun _ => L)) ts reached ∧
-      tgt.concretise (fun _ => K) ≤ reached := by
-  let demand := tgt.concretise (fun _ => K)
+      net.FiresSequence (src.concretiseUniform L) ts reached ∧
+      tgt.concretiseUniform K ≤ reached := by
+  let demand := tgt.concretiseUniform K
   let pre := net.weakestPreMarkingSequence ts demand
   have hpre : pre ≤ src :=
     net.weakestPreMarkingSequence_le_of_omegaMTr hexec
@@ -617,15 +600,14 @@ private theorem WeightedNet.exists_concrete_replay_growsAt
     (hexec : net.omegaMarkingLTS.MTr src ts tgt)
     (hgrowth : src p < tgt p) (K : ℕ) :
     ∃ (L : ℕ) (reached : Marking P),
-      net.FiresSequence (src.concretise (fun _ => L)) ts reached ∧
-      tgt.concretise (fun _ => K) ≤ reached ∧
-      src.concretise (fun _ => L) p + 1 ≤ reached p := by
+      net.FiresSequence (src.concretiseUniform L) ts reached ∧
+      tgt.concretiseUniform K ≤ reached ∧
+      src.concretiseUniform L p + 1 ≤ reached p := by
   obtain ⟨L, reached, hfire, hcover⟩ := net.exists_concrete_replay hexec K
   have hsrc : src p ≠ ⊤ := ne_top_of_lt hgrowth
   have htgt := net.omegaMTr_preserves_finite hexec hsrc
-  have hlt : src.concretise (fun _ => L) p < tgt.concretise (fun _ => K) p := by
+  have hlt : src.concretiseUniform L p < tgt.concretiseUniform K p := by
     apply ENat.natCast_lt_natCast.mp
-    change _ < (tgt.concretise (fun _ => K) p : ℕ∞)
     rw [src.concretise_apply_of_ne_top hsrc,
       tgt.concretise_apply_of_ne_top htgt]
     exact hgrowth
@@ -658,15 +640,15 @@ theorem WeightedNet.exists_concrete_replay_repeated_growsAt
       base ≤ src ∧
       net.FiresSequence base (List.replicate n ts).flatten reached ∧
       base p + n ≤ reached p ∧
-      (0 < n → tgt.concretise (fun _ => K) ≤ reached) := by
+      (0 < n → tgt.concretiseUniform K ≤ reached) := by
   cases n with
   | zero =>
-      exact ⟨src.concretise 0, src.concretise 0, src.concretise_toOmega_le 0,
+      exact ⟨src.concretiseUniform 0, src.concretiseUniform 0, src.concretise_toOmega_le 0,
         WeightedNet.FiresSequence.nil _, le_rfl, fun h => (Nat.lt_irrefl 0 h).elim⟩
   | succ n =>
       obtain ⟨L, reached, hfire, hcover, hp⟩ :=
         net.exists_concrete_replay_growsAt hexec hgrowth K
-      let base := src.concretise (fun _ => L)
+      let base := src.concretiseUniform L
       let start := base + n • (base - reached)
       obtain ⟨hrepeated, hgain⟩ := hfire.repeat_with_budget_grows_at hp n
       refine ⟨start, _, ?_, hrepeated, hgain, ?_⟩
@@ -748,8 +730,8 @@ def WeightedNet.OmegaCoverableFrom (net : WeightedNet P T)
 /-- Obtain a reachable cover for a chosen concretisation of an
 ω-coverable marking.
 
-The marking `mω.concretise reserve` retains the exact finite components of
-`mω` and uses `reserve p` wherever `mω p = ω`. Since this concrete marking
+The marking `mω.concretiseUniform K` retains the exact finite components of
+`mω` and uses `K` wherever `mω p = ω`. Since this concrete marking
 is below `mω`, the definition of `OmegaCoverableFrom` supplies a reachable
 marking `reached` which covers it:
 
@@ -757,7 +739,7 @@ marking `reached` which covers it:
                 mω
                  ▲
                  │ ≤
- mω.concretise reserve
+ mω.concretiseUniform K
                  │ ≤
                  ▼
               reached
@@ -770,24 +752,21 @@ marking `reached` which covers it:
 Equivalently, the resulting reachable marking satisfies:
 
 * if `mω p = (n : ℕ∞)` for some `n : ℕ`, then `n ≤ reached p`; and
-* if `mω p = ω`, then `reserve p ≤ reached p`.
+* if `mω p = ω`, then `K ≤ reached p`.
 
-Thus callers may choose arbitrarily large, independently specified finite
-reserves at the ω-places. The reachable witness may depend on the chosen
-reserve; the theorem does not claim that one concrete marking realises all
-possible reserves simultaneously. -/
+The reachable witness may depend on the chosen uniform reserve `K`. -/
 theorem WeightedNet.OmegaCoverableFrom.coverable_concretise
     {m₀ : Marking P} {mω : OmegaMarking P}
-    (h : net.OmegaCoverableFrom m₀ mω) (reserve : Marking P) :
-    net.CoverableFrom m₀ (mω.concretise reserve) := by
-  exact h (mω.concretise reserve) (mω.concretise_toOmega_le reserve)
+    (h : net.OmegaCoverableFrom m₀ mω) (K : ℕ) :
+    net.CoverableFrom m₀ (mω.concretiseUniform K) := by
+  exact h (mω.concretiseUniform K) (mω.concretise_toOmega_le K)
 
 /-- An ω-marking `mω` is `K`-coverable from `m₀` when its concretisation with
 `K` tokens at every `ω`-place is coverable from `m₀`. Its finite components
 retain their exact values. -/
 def WeightedNet.KCoverableFrom (net : WeightedNet P T)
     (m₀ : Marking P) (mω : OmegaMarking P) (K : ℕ) : Prop :=
-  net.CoverableFrom m₀ (mω.concretise fun _ => K)
+  net.CoverableFrom m₀ (mω.concretiseUniform K)
 
 /-- For finitely many places, ω-coverability is equivalent to `K`-coverability
 for every `K`.
@@ -802,17 +781,17 @@ theorem WeightedNet.omegaCoverableFrom_iff_forall_kCoverableFrom
   classical
   constructor
   · intro hsound K
-    exact hsound.coverable_concretise (fun _ => K)
+    exact hsound.coverable_concretise K
   · intro hrealise demand hdemand
     let K := ∑ p, demand p
     obtain ⟨reached, hreachable, hcover⟩ := hrealise K
     refine ⟨reached, hreachable, fun p => ?_⟩
-    apply (show demand p ≤ mω.concretise (fun _ => K) p by
+    apply (show demand p ≤ mω.concretiseUniform K p by
       by_cases hp : mω p = ⊤
-      · simp only [OmegaMarking.concretise, hp, ↓reduceIte]
+      · simp only [OmegaMarking.concretiseUniform, hp, ↓reduceIte]
         exact Finset.single_le_sum
           (fun q _ => Nat.zero_le (demand q)) (Finset.mem_univ p)
-      · simp only [OmegaMarking.concretise, hp, ↓reduceIte]
+      · simp only [OmegaMarking.concretiseUniform, hp, ↓reduceIte]
         apply ENat.natCast_le_natCast.mp
         rw [ENat.natCast_toNat hp]
         exact hdemand p).trans

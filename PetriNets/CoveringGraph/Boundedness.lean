@@ -62,7 +62,7 @@ theorem simultaneouslyUnboundedFrom_iff_exists_omega [Finite T]
   · rintro ⟨node, hnode, homega⟩ B
     obtain ⟨m, hreach, hcover⟩ :=
       (omegaCoverableFrom_of_coveringLTS_canReach hnode).coverable_concretise
-        (fun _ => B + 1)
+        (B + 1)
     refine ⟨m, hreach, fun p hp => (Nat.lt_succ_self B).trans_le ?_⟩
     simpa [homega p hp] using hcover p
 

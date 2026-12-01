@@ -56,8 +56,7 @@ private theorem not_lt_of_omegaPlaces_eq_mTr
       OmegaMarking.omegaPlaces tgt.marking) :
     ¬ src.marking < tgt.marking := by
   intro hlt
-  obtain ⟨p, hp⟩ : ∃ p, src.marking p < tgt.marking p :=
-    OmegaMarking.exists_place_lt_of_le_of_ne hlt.le hlt.ne
+  obtain ⟨p, hp⟩ := (Pi.lt_def.mp hlt).2
   rcases labels.eq_nil_or_concat with rfl | ⟨labels, t, rfl⟩
   · have : src = tgt := Cslib.LTS.MTr.nil_eq (coveringLTS net) hexec
     subst tgt

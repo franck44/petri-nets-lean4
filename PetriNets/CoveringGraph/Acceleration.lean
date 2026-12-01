@@ -125,7 +125,7 @@ theorem WeightedNet.omegaCoverableFrom_accelerate_of_growsAt
   · subst q
     have hp : K ≤ reached p := by omega
     simpa [OmegaMarking.accelerate] using hp.trans (hend p)
-  · simpa [OmegaMarking.concretise, OmegaMarking.accelerate, hq] using
+  · simpa [OmegaMarking.concretiseUniform, OmegaMarking.accelerate, hq] using
       (hcover (Nat.succ_pos K) q).trans (hend q)
 
 /-- Suppose `tgt` is ω-coverable from `m₀`. For each `p ∈ A`, suppose
