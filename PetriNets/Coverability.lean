@@ -522,36 +522,28 @@ theorem WeightedNet.omegaCoverableFrom_initial
   intro p
   exact ENat.natCast_le_natCast.mp (hle p)
 
-/- Transport a concrete firing cover through soundness of its abstract source.
-
-```text
-concreteSrc ──t──▶ concreteTgt
-    │                 │
-    ≤                 ≤
-    │                 │
-reachableSrc ──t──▶ reachableTgt
-
-demand ≤ concreteTgt
-```
-
-Source soundness supplies `reachableSrc`; firing monotonicity supplies
-`reachableTgt`, which covers `demand`. -/
-private theorem coverableFrom_of_concrete_firing_cover
-    {m₀ concreteSrc concreteTgt demand : Marking P}
-    {src : OmegaMarking P} {t : T}
-    (hsound : net.OmegaCoverableFrom m₀ src)
-    (hsrcBelow : concreteSrc ≤ src)
-    (hfires : net.Fires concreteSrc t concreteTgt)
-    (hdemandBelow : demand ≤ concreteTgt) :
-    net.CoverableFrom m₀ demand := by
-  obtain ⟨reachableSrc, hreachableSrc, hconcreteSrcBelow⟩ :=
-    hsound concreteSrc hsrcBelow
-  have hconcreteReachable : net.Reachable concreteSrc concreteTgt :=
-    ⟨[t], WeightedNet.FiresSequence.singleton hfires⟩
-  obtain ⟨reachableTgt, hreachableTgt, hconcreteTgtBelow⟩ :=
-    hconcreteReachable.mono hconcreteSrcBelow
-  exact ⟨reachableTgt, hreachableSrc.trans hreachableTgt,
-    hdemandBelow.trans hconcreteTgtBelow⟩
+/-- Given a firing `src - t -> tgt`, if we have a coverable ω-marking `ωsrc ≥ src`,
+then there is a reachable marking covering the target. -/
+private theorem coverableFrom_of_concrete_firing
+    {m₀ src tgt : Marking P}
+    {ωsrc : OmegaMarking P} {t : T}
+    (hωcovers : net.OmegaCoverableFrom m₀ ωsrc)
+    (hbelow : src ≤ ωsrc)
+    (hfires : net.Fires src t tgt) :
+    net.CoverableFrom m₀ tgt := by
+  -- get a reachable marking rSrc covering src
+  obtain ⟨rSrc, hreachSrc, hRsrcLe⟩ :=
+    hωcovers src hbelow
+  -- there is a firing `rSrc - t -> rTgt` and `tgt ≤ rTgt` by monotonicity of firings
+  obtain ⟨rTgt, hstep, hTgtBelow⟩ :=
+    hfires.mono hRsrcLe
+  -- `rTgt` is reachable and covers `tgt`
+  use rTgt
+  -- `rtgt` is reachable from `rSrc
+  have hrTgt : net.Reachable rSrc rTgt :=
+    ⟨[t], WeightedNet.FiresSequence.singleton hstep⟩
+  -- Reachable is transitive
+  exact ⟨hreachSrc.trans hrTgt, hTgtBelow⟩
 
 /-- ω-coverability is preserved by an ω-firing.
 
@@ -569,7 +561,7 @@ marking covering the original target demand.
 -/
 theorem WeightedNet.omegaCoverableFrom_of_omegaFires
     {m₀ : Marking P} {omegaSrc omegaTgt : OmegaMarking P} {t : T}
-    (hsound : net.OmegaCoverableFrom m₀ omegaSrc)
+    (hωcoverable : net.OmegaCoverableFrom m₀ omegaSrc)
     (hfires : net.OmegaFires omegaSrc t omegaTgt) :
     net.OmegaCoverableFrom m₀ omegaTgt := by
   intro demand hdemand
@@ -579,7 +571,8 @@ theorem WeightedNet.omegaCoverableFrom_of_omegaFires
     net.weakestPreMarkingSequence_le_of_omegaMTr hexec hdemand
   obtain ⟨hconcreteFires, hdemandBelow⟩ :=
     net.fires_firingResult_cover_of_weakestPreMarking_le t demand le_rfl
-  exact coverableFrom_of_concrete_firing_cover
-    hsound hsrcBelow hconcreteFires hdemandBelow
+  obtain ⟨reached, hreachable, hcover⟩ :=
+    coverableFrom_of_concrete_firing hωcoverable hsrcBelow hconcreteFires
+  exact ⟨reached, hreachable, hdemandBelow.trans hcover⟩
 
 end PetriNet
