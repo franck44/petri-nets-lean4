@@ -49,6 +49,17 @@ theorem WeightedNet.Fires.add {m m' : Marking P} {t : T}
   rw [h.eq_firingResult, ← net.firingResult_add h.left d]
   exact (net.enabled_iff_fires_firingResult (m + d) t).mp (h.left.mono (by simp))
 
+/-- A firing from a larger source reaches a target at least as large as the
+original target. -/
+theorem WeightedNet.Fires.mono {src tgt largerSrc : Marking P} {t : T}
+    (h : net.Fires src t tgt) (hle : src ≤ largerSrc) :
+    ∃ largerTgt, net.Fires largerSrc t largerTgt ∧ tgt ≤ largerTgt := by
+  let extra := largerSrc - src
+  have hsrc : src + extra = largerSrc := add_tsub_cancel_of_le hle
+  refine ⟨tgt + extra, ?_, by simp⟩
+  rw [← hsrc]
+  exact h.add extra
+
 /-! ## Firing-sequence monotonicity -/
 
 /-- Extend `WeightedNet.Fires.add` to firing sequences: if `ts` fires from
