@@ -310,25 +310,39 @@ private theorem OmegaMarking.exists_uniform_concretise_ge [Fintype P]
     rw [concretise_apply_of_ne_top hq]
     exact hle q
 
-/-- Replay an ω-execution concretely using enough tokens at the
-source's ω-places to cover the target demand. -/
+/-- Replay an ω-execution from a uniform concretisation of its source to a
+marking that covers the target's `K`-uniform concretisation. -/
 private theorem WeightedNet.exists_concrete_replay
     [Fintype P]
-    {src tgt : OmegaMarking P} {ts : List T}
-    (hexec : net.omegaMarkingLTS.MTr src ts tgt)
+    {src tgt : OmegaMarking P} {σ : List T}
+    (hexec : net.omegaMarkingLTS.MTr src σ tgt)
     (K : ℕ) :
     ∃ (L : ℕ) (reached : Marking P),
-      net.FiresSequence (src.concretiseUniform L) ts reached ∧
+      net.FiresSequence (src.concretiseUniform L) σ reached ∧
       tgt.concretiseUniform K ≤ reached := by
-  let demand := tgt.concretiseUniform K
-  let pre := net.weakestPreMarkingSequence ts demand
+  -- define the weakest pre-marking for the target's K-uniform concretisation
+  let pre := net.weakestPreMarkingSequence σ (tgt.concretiseUniform K)
+  have tgtc_le_tgt : tgt.concretiseUniform K ≤ tgt := tgt.concretise_toOmega_le K
+  -- Show that the weakest pre-marking is below `src`
   have hpre : pre ≤ src :=
     net.weakestPreMarkingSequence_le_of_omegaMTr hexec
-      (tgt.concretise_toOmega_le _)
-  obtain ⟨L, hbudget⟩ := OmegaMarking.exists_uniform_concretise_ge hpre
+      tgtc_le_tgt
+  -- get a uniform L-concretisation that covers the weakest pre-marking
+  obtain ⟨L, hprele⟩ := OmegaMarking.exists_uniform_concretise_ge hpre
+  -- get a firing sequence pre - σ - > tgt` with `tgt'` covering `tgt.concretiseUniform K`
   obtain ⟨hfire, hcover⟩ := net.firesSequence_cover_of_weakestPreMarkingSequence_le
-    ts demand hbudget
-  exact ⟨L, _, hfire, hcover⟩
+    σ (tgt.concretiseUniform K) (src := pre) le_rfl
+  -- Define the difference between the L concretisation and the weakest pre-marking
+  let δ := src.concretiseUniform L - pre
+  -- because `src.concretiseUniform L` covers `pre`, the difference `δ` is non-negative
+  have hsrc : pre + δ = src.concretiseUniform L :=
+    add_tsub_cancel_of_le hprele
+  -- Now use additivity to shift hfire by `δ`
+  have hshifted := hfire.add δ
+  -- simplify
+  rw [hsrc] at hshifted
+  -- use L, the shifted firing and inequalities on target markings
+  exact ⟨L, _, hshifted, hcover.trans (by simp)⟩
 
 /-- An ordinary ω-execution preserves finiteness at each finite place. -/
 private theorem WeightedNet.omegaMTr_preserves_finite
