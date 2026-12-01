@@ -268,23 +268,11 @@ preserves and reflects firing. -/
 theorem WeightedNet.fires_iff_omegaFires_toOmega
     (net : WeightedNet P T) (m m' : Marking P) (t : T) :
     net.Fires m t m' ↔ net.OmegaFires m t m' := by
-  constructor
-  · rintro ⟨henabled, hfires⟩
-    constructor
-    · apply (net.enabled_iff_omegaEnabled_toOmega m t).mp
-      exact henabled
-    · intro p
-      simp
-      rw [hfires p, WeightedNet.firingResult_apply]
-      rw [ENat.natCast_add, ENat.natCast_sub]
-  · rintro ⟨henabled, hfires⟩
-    constructor
-    · exact (net.enabled_iff_omegaEnabled_toOmega m t).mpr henabled
-    · intro p
-      have hp := hfires p
-      simp at hp
-      change m' p = m p - net.pre p t + net.post p t
-      exact_mod_cast hp
+  -- rewrite and casts
+  simp only [WeightedNet.Fires, WeightedNet.OmegaFires,
+    net.enabled_iff_omegaEnabled_toOmega m t, Marking.toOmega_apply,
+    WeightedNet.firingResult_apply, ← ENat.natCast_sub, ← ENat.natCast_add,
+    ENat.natCast_inj]
 
 /-! ## Concrete predecessors of ω-firing -/
 
