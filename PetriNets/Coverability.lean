@@ -547,32 +547,30 @@ private theorem coverableFrom_of_concrete_firing
 
 /-- ω-coverability is preserved by an ω-firing.
 
-For every concrete demand below `omegaTgt`, the firing determines a sufficient
-concrete demand below `omegaSrc`. Source ω-coverability supplies a reachable
-marking covering that demand, and firing monotonicity produces a reachable
-marking covering the original target demand.
-
-```text
-              OmegaFires t
- omegaSrc ─────────────────▶ omegaTgt
-    │                            │
-  sound                        sound
-```
+If `omegaSrc` is ω-coverable, and `omegaSrc - t -> omegaTgt`, then
+`omegaTgt` is also ω-coverable.
 -/
 theorem WeightedNet.omegaCoverableFrom_of_omegaFires
     {m₀ : Marking P} {omegaSrc omegaTgt : OmegaMarking P} {t : T}
     (hωcoverable : net.OmegaCoverableFrom m₀ omegaSrc)
     (hfires : net.OmegaFires omegaSrc t omegaTgt) :
     net.OmegaCoverableFrom m₀ omegaTgt := by
-  intro demand hdemand
+  -- fix a concrete target  below `omegaTgt`
+  intro tgt htgt
+  -- we have to prove that `tgt` is coverable from `m₀`
+  -- compute the weakest pre-marking to reach `tgt`
+  let wPreOfTgt := net.weakestPreMarking t tgt
+  -- Get a witness omega firing (sequence) from `omegaSrc` to `omegaTgt`
   have hexec : net.omegaMarkingLTS.MTr omegaSrc [t] omegaTgt :=
     Cslib.LTS.MTr.stepL hfires Cslib.LTS.MTr.refl
-  have hsrcBelow : net.weakestPreMarking t demand ≤ omegaSrc :=
-    net.weakestPreMarkingSequence_le_of_omegaMTr hexec hdemand
-  obtain ⟨hconcreteFires, hdemandBelow⟩ :=
-    net.fires_firingResult_cover_of_weakestPreMarking_le t demand le_rfl
-  obtain ⟨reached, hreachable, hcover⟩ :=
-    coverableFrom_of_concrete_firing hωcoverable hsrcBelow hconcreteFires
-  exact ⟨reached, hreachable, hdemandBelow.trans hcover⟩
+  -- Show that the weakest pre-marking is below `omegaSrc`
+  have hwPreBelowSrc : wPreOfTgt ≤ omegaSrc :=
+    net.weakestPreMarkingSequence_le_of_omegaMTr hexec htgt
+  -- obtain a reachable marking above the weakest pre-marking.
+  obtain ⟨rSrc, hreach, hpreLe⟩ := hωcoverable wPreOfTgt hwPreBelowSrc
+  -- fire from that reachable marking and cover the target demand.
+  obtain ⟨hstep, hcover⟩ :=
+    net.fires_firingResult_cover_of_weakestPreMarking_le t tgt hpreLe
+  exact ⟨_, hreach.trans ⟨[t], WeightedNet.FiresSequence.singleton hstep⟩, hcover⟩
 
 end PetriNet
