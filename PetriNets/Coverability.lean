@@ -292,8 +292,8 @@ private theorem WeightedNet.weakestPreMarkingSequence_le_of_omegaMTr
 
 /-! ## Concrete replay of ω-firing sequences -/
 
-/-- Every concrete marking `c ≤ ωm` is covered by a concretisation
-using one uniform bound for all ω-places. -/
+/-- Every concrete marking `c ≤ ωm` is covered by a uniform
+concretisation of `ωm`. -/
 private theorem OmegaMarking.exists_uniform_concretise_ge [Fintype P]
     {m : OmegaMarking P} {c : Marking P} (hle : c ≤ m) :
     ∃ L : ℕ, c ≤ m.concretiseUniform L := by
@@ -310,9 +310,10 @@ private theorem OmegaMarking.exists_uniform_concretise_ge [Fintype P]
     rw [concretise_apply_of_ne_top hq]
     exact hle q
 
-/-- Replay an ω-execution from a uniform concretisation of its source to a
-marking that covers the target's `K`-uniform concretisation. -/
-private theorem WeightedNet.exists_concrete_replay
+/-- Given `src - σ -> tgt` an ω-execution, and a K-concretisation of `tgt`,
+there exists an `L` concretisation of `src` from which we can fire `σ` and reach
+a marking covering K-concretisation of `tgt`. -/
+private theorem WeightedNet.exists_replay_covering_target_concretisation
     [Fintype P]
     {src tgt : OmegaMarking P} {σ : List T}
     (hexec : net.omegaMarkingLTS.MTr src σ tgt)
@@ -329,12 +330,12 @@ private theorem WeightedNet.exists_concrete_replay
       tgtc_le_tgt
   -- get a uniform L-concretisation that covers the weakest pre-marking
   obtain ⟨L, hprele⟩ := OmegaMarking.exists_uniform_concretise_ge hpre
-  -- get a firing sequence pre - σ - > tgt` with `tgt'` covering `tgt.concretiseUniform K`
+  -- Fire `σ` from `pre` to a marking covering `tgt.concretiseUniform K`
   obtain ⟨hfire, hcover⟩ := net.firesSequence_cover_of_weakestPreMarkingSequence_le
     σ (tgt.concretiseUniform K) (src := pre) le_rfl
   -- Define the difference between the L concretisation and the weakest pre-marking
   let δ := src.concretiseUniform L - pre
-  -- because `src.concretiseUniform L` covers `pre`, the difference `δ` is non-negative
+  -- because `src.concretiseUniform L` covers `pre`, we have:
   have hsrc : pre + δ = src.concretiseUniform L :=
     add_tsub_cancel_of_le hprele
   -- Now use additivity to shift hfire by `δ`
@@ -367,7 +368,8 @@ private theorem WeightedNet.exists_concrete_replay_growsAt
       net.FiresSequence (src.concretiseUniform L) ts reached ∧
       tgt.concretiseUniform K ≤ reached ∧
       src.concretiseUniform L p + 1 ≤ reached p := by
-  obtain ⟨L, reached, hfire, hcover⟩ := net.exists_concrete_replay hexec K
+  obtain ⟨L, reached, hfire, hcover⟩ :=
+    net.exists_replay_covering_target_concretisation hexec K
   have hsrc : src p ≠ ⊤ := ne_top_of_lt hgrowth
   have htgt := net.omegaMTr_preserves_finite hexec hsrc
   have hlt : src.concretiseUniform L p < tgt.concretiseUniform K p := by
