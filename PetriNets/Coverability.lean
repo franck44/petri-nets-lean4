@@ -7,6 +7,7 @@ Authors: Franck Cassez
 module
 
 public import PetriNets.Reachability
+public import PetriNets.Monotonicity
 public import Cslib.Foundations.Semantics.LTS.Basic
 import PetriNets.Repetition
 
@@ -388,8 +389,13 @@ private theorem WeightedNet.exists_replay_covering_target_concretisation_grows_a
   use L, reached
   exact ⟨hfire, hcover, hlt.trans_le (hcover p)⟩
 
-/-- A repetition budget fits below an ω-marking when the concrete source
-already fits below it and the replay loses no tokens at its finite places. -/
+/-- Suppose the concrete marking `base` is below the ω-marking `m` and
+`base q ≤ reached q` at every finite place of `m`. Then
+`base + n • (base - reached)` still lies below `m`.
+
+At a finite place, the truncated difference `base q - reached q` is zero,
+so adding the budget leaves the token count unchanged. At an ω-place, any
+finite token count is below `ω`. -/
 private theorem OmegaMarking.repeat_budget_le
     {m : OmegaMarking P} {base reached : Marking P}
     (hbase : base ≤ m)
@@ -402,39 +408,51 @@ private theorem OmegaMarking.repeat_budget_le
     rw [Nat.sub_eq_zero_of_le (hfinite q hq), Nat.mul_zero, Nat.add_zero]
     exact hbase q
 
-/-- Repeat a concrete replay exactly `n` times. The concrete source stays
-below the abstract source, and the repetition gains at least `n` tokens
-at the strictly growing place. A nonempty repetition also covers the
-target concretisation with budget `K`. -/
+/-- Repeat a concrete firing exactly `n` times while ensuring growth at a specific place.
+
+Given an ω-firing sequence `src - σ - > tgt` with strict growth at place `p`,
+we can construct a firing sequence `base - σ^n -> reached` that satisfies:
+- `base ≤ src`
+- `reached p ≥ base p + n` (`reached` has at least `n` more tokens at `p`)
+- `reached ≥ tgt.concretiseUniform K` (the reached marking covers the target concretisation with budget `K`)
+-/
 theorem WeightedNet.exists_concrete_replay_repeated_growsAt
     [Fintype P]
-    {src tgt : OmegaMarking P} {ts : List T} {p : P}
-    (hexec : net.omegaMarkingLTS.MTr src ts tgt)
-    (hle : src ≤ tgt) (hgrowth : src p < tgt p) (n K : ℕ) :
+    {src tgt : OmegaMarking P} {σ : List T} {p : P}
+    (hexec : net.omegaMarkingLTS.MTr src σ tgt)
+    (hgrowth : src <[p] tgt) (n K : ℕ) (hn : 0 < n) :
     ∃ base reached : Marking P,
       base ≤ src ∧
-      net.FiresSequence base (List.replicate n ts).flatten reached ∧
+      net.FiresSequence base (List.replicate n σ).flatten reached ∧
       base p + n ≤ reached p ∧
-      (0 < n → tgt.concretiseUniform K ≤ reached) := by
-  cases n with
-  | zero =>
-      exact ⟨src.concretiseUniform 0, src.concretiseUniform 0, src.concretise_toOmega_le 0,
-        WeightedNet.FiresSequence.nil _, le_rfl, fun h => (Nat.lt_irrefl 0 h).elim⟩
-  | succ n =>
-      obtain ⟨L, reached, hfire, hcover, hp⟩ :=
-        net.exists_replay_covering_target_concretisation_grows_at hexec hgrowth K
-      let base := src.concretiseUniform L
-      let start := base + n • (base - reached)
-      obtain ⟨hrepeated, hgain⟩ := hfire.repeat_with_budget_grows_at hp n
-      refine ⟨start, _, ?_, hrepeated, hgain, ?_⟩
-      · apply OmegaMarking.repeat_budget_le (src.concretise_toOmega_le _) _ n
-        intro q hq
-        have htq := net.omegaMTr_preserves_finite hexec hq
-        apply (ENat.natCast_le_natCast.mp ?_).trans (hcover q)
-        rw [src.concretise_apply_of_ne_top hq, tgt.concretise_apply_of_ne_top htq]
-        exact hle q
-      · intro _
-        exact hcover.trans (by simp)
+      tgt.concretiseUniform K ≤ reached := by
+  --  `succ n > 0` from the hypothesis hn : 0 < n
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hn)
+  -- get a witness firing sequence from src.concretiseUniform L that covers tgt.concretiseUniform K
+  obtain ⟨L, reached, hfire, hcover, hp⟩ :=
+    net.exists_replay_covering_target_concretisation_grows_at hexec hgrowth.2 K
+  -- the src marking of hfire is base
+  let base := src.concretiseUniform L
+  -- Add a budget to base to account for repeated losses in firings
+  let start := base + n • (base - reached)
+  -- The final marking includes the gains for each repeated firing.
+  let finish := reached + n • (reached - base)
+  -- Repeat the firing `n + 1` times, gaining at least `n + 1` tokens at `p`.
+  obtain ⟨hrepeated, hgrowsp⟩ := hfire.repeat_with_budget_grows_at hp n
+  -- Check that the starting budget fits and the final marking covers the demand.
+  refine ⟨start, finish, ?_, hrepeated, hgrowsp, ?_⟩
+  · apply OmegaMarking.repeat_budget_le (src.concretise_toOmega_le _) _ n
+    intro q hq
+    -- key argument: firing preserves omegas and finite components of the marking
+    have htq := net.omegaMTr_preserves_finite hexec hq
+    -- we know that `tgt.concretiseUniform K ≤ reached` (hcover)
+    -- reduce the proof to src.concretise L ≤ tgt.concretiseUniform K
+    apply (ENat.natCast_le_natCast.mp ?_).trans (hcover q)
+    -- place q is not top neither in src nor in tgt
+    rw [src.concretise_apply_of_ne_top hq, tgt.concretise_apply_of_ne_top htq]
+    -- `src q ≤ tgt q` because `src <[p] tgt` implies non-decreasing at any `q`
+    exact hgrowth.1 q
+  · exact hcover.trans (show reached ≤ finish by simp [finish])
 
 /-! ## Coverability -/
 

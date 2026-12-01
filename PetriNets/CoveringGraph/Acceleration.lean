@@ -117,7 +117,7 @@ theorem WeightedNet.omegaCoverableFrom_accelerate_of_growsAt
   apply net.omegaCoverableFrom_iff_forall_kCoverableFrom.mpr
   intro K
   obtain ⟨base, reached, hbase, hrepeat, hgain, hcover⟩ :=
-    net.exists_concrete_replay_repeated_growsAt hexec hgrowth.1 hgrowth.2 (K + 1) K
+    net.exists_concrete_replay_repeated_growsAt hexec hgrowth (K + 1) K (Nat.succ_pos K)
   obtain ⟨m, hm, hbase⟩ := htgt base (hbase.trans hgrowth.1)
   obtain ⟨m', hm', hend⟩ := (show net.Reachable _ _ from ⟨_, hrepeat⟩).mono hbase
   refine ⟨m', hm.trans hm', fun q => ?_⟩
@@ -126,7 +126,7 @@ theorem WeightedNet.omegaCoverableFrom_accelerate_of_growsAt
     have hp : K ≤ reached p := by omega
     simpa [OmegaMarking.accelerate] using hp.trans (hend p)
   · simpa [OmegaMarking.concretiseUniform, OmegaMarking.accelerate, hq] using
-      (hcover (Nat.succ_pos K) q).trans (hend q)
+      (hcover q).trans (hend q)
 
 /-- Suppose `tgt` is ω-coverable from `m₀`. For each `p ∈ A`, suppose
 there is an ω-firing sequence ending at `tgt` from a source at most `tgt`
