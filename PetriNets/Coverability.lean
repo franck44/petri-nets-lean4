@@ -416,7 +416,7 @@ we can construct a firing sequence `base - σ^n -> reached` that satisfies:
 - `reached p ≥ base p + n` (`reached` has at least `n` more tokens at `p`)
 - `reached ≥ tgt.concretiseUniform K` (the reached marking covers the target concretisation with budget `K`)
 -/
-theorem WeightedNet.exists_concrete_replay_repeated_growsAt
+theorem WeightedNet.exists_repeated_concrete_replay_grows_at
     [Fintype P]
     {src tgt : OmegaMarking P} {σ : List T} {p : P}
     (hexec : net.omegaMarkingLTS.MTr src σ tgt)

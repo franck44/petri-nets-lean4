@@ -97,15 +97,9 @@ end OmegaMarking
 
 /-! ## Coverability under acceleration -/
 
-/-- Suppose `tgt` is ω-coverable from `m₀` and an ω-firing sequence
-`ts` takes `src` to `tgt` with `src ≤ tgt` and `src p < tgt p`.
-Then replacing `tgt p` by ω preserves ω-coverability from `m₀`.
-
-For any finite token demand at `p`, take enough repetitions of a concrete
-replay of `ts` to meet it. The required starting marking lies below `tgt`,
-so some reachable marking covers it. Monotonicity lets the repetitions
-fire from that reachable marking, meeting the demand at `p` while still
-covering the chosen concretisation of `tgt` at the other places. -/
+/-- Given an omega firing sequence `src - σ -> tgt` that stricly grows `p`
+(and is non-decreasing at all places), it `tgt` is coverable, then `tgt`
+accelerated at `p` is also coverable. -/
 theorem WeightedNet.omegaCoverableFrom_accelerate_of_growsAt
     {P T : Type*} [Fintype P] {net : WeightedNet P T}
     {m₀ : Marking P} {src tgt : OmegaMarking P} {ts : List T} {p : P}
@@ -114,19 +108,28 @@ theorem WeightedNet.omegaCoverableFrom_accelerate_of_growsAt
     (hgrowth : src <[p] tgt) :
     net.OmegaCoverableFrom m₀ (OmegaMarking.accelerate ({p} : Set P) tgt) := by
   classical
+  -- reduce to K coverability for all K
   apply net.omegaCoverableFrom_iff_forall_kCoverableFrom.mpr
   intro K
-  obtain ⟨base, reached, hbase, hrepeat, hgain, hcover⟩ :=
-    net.exists_concrete_replay_repeated_growsAt hexec hgrowth (K + 1) K (Nat.succ_pos K)
-  obtain ⟨m, hm, hbase⟩ := htgt base (hbase.trans hgrowth.1)
-  obtain ⟨m', hm', hend⟩ := (show net.Reachable _ _ from ⟨_, hrepeat⟩).mono hbase
-  refine ⟨m', hm.trans hm', fun q => ?_⟩
+  -- get a concrete firing sequence repeating `ts` K + 1 times
+  obtain ⟨c_src, c_tgt, hc_srcBelow, hFiringRepeat, hgain, hc_tgtAbove⟩ :=
+    net.exists_repeated_concrete_replay_grows_at hexec hgrowth (K + 1) K (Nat.succ_pos K)
+  -- get a reachbale marking `m ≥ c_src`
+  obtain ⟨m, hm, c_srcBelow⟩ := htgt c_src (hc_srcBelow.trans hgrowth.1)
+  -- c_tgt is reachable from c_src firing the repeated sequence `ts` K + 1 times
+  have hReach : net.Reachable c_src c_tgt := ⟨_, hFiringRepeat⟩
+  -- get a target reachable marking `m' ≥ c_tgt` by monotonicity
+  obtain ⟨m', hReachFromm, h_tgtAbove'⟩ := hReach.mono c_srcBelow
+  -- `m'` is reachable
+  have hReachable' : net.Reachable m₀ m' := hm.trans hReachFromm
+  -- Prove that `m'` covers the accelerated target marking at `p`
+  refine ⟨m', hReachable', fun q => ?_⟩
   by_cases hq : q = p
   · subst q
-    have hp : K ≤ reached p := by omega
-    simpa [OmegaMarking.accelerate] using hp.trans (hend p)
+    have hp : K ≤ c_tgt p := by omega
+    simpa [OmegaMarking.accelerate] using hp.trans (h_tgtAbove' p)
   · simpa [OmegaMarking.concretiseUniform, OmegaMarking.accelerate, hq] using
-      (hcover q).trans (hend q)
+      (hc_tgtAbove q).trans (h_tgtAbove' q)
 
 /-- Suppose `tgt` is ω-coverable from `m₀`. For each `p ∈ A`, suppose
 there is an ω-firing sequence ending at `tgt` from a source at most `tgt`
