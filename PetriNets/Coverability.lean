@@ -226,6 +226,7 @@ def WeightedNet.weakestPreOmegaMarking
 
 /-- The ω-valued and concrete weakest predecessor constructions agree on
 concrete target markings (up to coercion). -/
+@[simp]
 theorem WeightedNet.weakestPreOmegaMarking_coe
     (net : WeightedNet P T) (t : T) (target : Marking P) :
     net.weakestPreOmegaMarking t target = net.weakestPreMarking t target := by
@@ -276,74 +277,18 @@ theorem WeightedNet.fires_iff_omegaFires_toOmega
 
 /-! ## Concrete predecessors of ω-firing -/
 
-/-- Propagate a concrete target demand backwards across an ω-firing.
-
-Assume that `t` fires from `omegaSrc` to `omegaTgt`, and that the concrete
-marking `target` lies below `omegaTgt`. Then the least concrete marking
-sufficient to cover `target` after firing `t` lies below `omegaSrc`:
-
-```text
-          omegaSrc ─────────────t──────────────▶ omegaTgt
-              ▲                                      ▲
-              ≤                                      ≤
-              │                                      │
-weakestPreMarking t target ──t──▶ a marking covering target
-```
-
-At a place where `omegaSrc` is `ω`, this is immediate because the
-predecessor demand is concrete. At a finite place, it follows from the
-ω-firing equation and `target ≤ omegaTgt`.
-
-This theorem is the backward step used to turn a concrete demand below an
-ω-successor into a concrete demand below its source. -/
-theorem WeightedNet.weakestPreMarking_le_of_omegaFires
-    {omegaSrc omegaTgt : OmegaMarking P} {t : T} {target : Marking P}
-    (hfires : net.OmegaFires omegaSrc t omegaTgt)
-    (htarget : target ≤ omegaTgt) :
-    net.weakestPreMarking t target ≤ omegaSrc := by
-  rw [← net.weakestPreOmegaMarking_coe t target]
-  exact net.weakestPreOmegaMarking_le_of_omegaFires hfires htarget
-
-/-- Propagating a concrete demand backwards along an ω-execution gives
-a concrete predecessor below the abstract source. -/
+/-- If `src - σ -> tgt` is an omega firing sequence, and `demand ≤ tgt` is a concrete target,
+then the weakest concrete premarking for (σ, demand) is below `src. -/
 private theorem WeightedNet.weakestPreMarkingSequence_le_of_omegaMTr
-    {src tgt : OmegaMarking P} {ts : List T} {demand : Marking P}
-    (hexec : net.omegaMarkingLTS.MTr src ts tgt) (hdemand : demand ≤ tgt) :
-    net.weakestPreMarkingSequence ts demand ≤ src := by
+    {src tgt : OmegaMarking P} {σ : List T} {demand : Marking P}
+    (hexec : net.omegaMarkingLTS.MTr src σ tgt) (hdemand : demand ≤ tgt) :
+    net.weakestPreMarkingSequence σ demand ≤ src := by
   induction hexec with
   | refl => exact hdemand
   | stepL hfirst _ ih =>
-      exact net.weakestPreMarking_le_of_omegaFires hfirst (ih hdemand)
-
-/-- Realise a concrete demand below an ω-firing target by an ordinary firing.
-
-Given `omegaSrc ─t→ omegaTgt` and a concrete `demand` represented below
-`omegaTgt`, the theorem constructs a concrete source below `omegaSrc`. Firing
-`t` from that source produces its deterministic firing result, which covers
-`demand`:
-
-```text
-           omegaSrc ─────────t─────────▶ omegaTgt
-               ▲                           ▲
-            toOmega ≤                   toOmega ≤
-               │                           │
-          finiteSrc ──t──▶ firingResult   demand
-```
--/
-theorem WeightedNet.exists_finite_firing_cover_of_omegaFires
-    {omegaSrc omegaTgt : OmegaMarking P} {t : T} {demand : Marking P}
-    (hfires : net.OmegaFires omegaSrc t omegaTgt)
-    (hdemand : demand ≤ omegaTgt) :
-    ∃ finiteSrc : Marking P,
-      finiteSrc ≤ omegaSrc ∧
-      net.Fires finiteSrc t (net.firingResult finiteSrc t) ∧
-      demand ≤ net.firingResult finiteSrc t := by
-  let finiteSrc := net.weakestPreMarking t demand
-  have hsrcBelow : finiteSrc ≤ omegaSrc :=
-    net.weakestPreMarking_le_of_omegaFires hfires hdemand
-  obtain ⟨hfiniteFires, hdemandBelow⟩ :=
-    net.fires_firingResult_cover_of_weakestPreMarking_le t demand le_rfl
-  exact ⟨finiteSrc, hsrcBelow, hfiniteFires, hdemandBelow⟩
+      -- unfold definition and simplify
+      simp [WeightedNet.weakestPreMarkingSequence]
+      exact net.weakestPreOmegaMarking_le_of_omegaFires hfirst (ih hdemand)
 
 /-! ## Concrete replay of ω-firing sequences -/
 
@@ -622,8 +567,12 @@ theorem WeightedNet.omegaCoverableFrom_of_omegaFires
     (hfires : net.OmegaFires omegaSrc t omegaTgt) :
     net.OmegaCoverableFrom m₀ omegaTgt := by
   intro demand hdemand
-  obtain ⟨concreteSrc, hsrcBelow, hconcreteFires, hdemandBelow⟩ :=
-    net.exists_finite_firing_cover_of_omegaFires hfires hdemand
+  have hexec : net.omegaMarkingLTS.MTr omegaSrc [t] omegaTgt :=
+    Cslib.LTS.MTr.stepL hfires Cslib.LTS.MTr.refl
+  have hsrcBelow : net.weakestPreMarking t demand ≤ omegaSrc :=
+    net.weakestPreMarkingSequence_le_of_omegaMTr hexec hdemand
+  obtain ⟨hconcreteFires, hdemandBelow⟩ :=
+    net.fires_firingResult_cover_of_weakestPreMarking_le t demand le_rfl
   exact coverableFrom_of_concrete_firing_cover
     hsound hsrcBelow hconcreteFires hdemandBelow
 
