@@ -513,9 +513,7 @@ theorem WeightedNet.omegaCoverableFrom_iff_forall_kCoverableFrom
     -- transitivity of the cover relation
     exact ⟨reached, hreachable, hbudget.trans hcover⟩
 
-/-- The initial marking embedded as an ω-marking is ω-coverable from
-itself. Every concrete marking below `m₀` is covered by the reachable
-marking `m₀`. -/
+/-- The initial concrete marking is omega coverable from itself. -/
 theorem WeightedNet.omegaCoverableFrom_initial
     (net : WeightedNet P T) (m₀ : Marking P) :
     net.OmegaCoverableFrom m₀ m₀ := by
