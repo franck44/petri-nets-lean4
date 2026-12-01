@@ -183,24 +183,6 @@ theorem WeightedNet.OmegaFires.mono
   · -- show that tgt₁ ≤ tgt₂ i.e. tgt₁ ≤ tgt₁ + d
     simp
 
-/-- A transition is enabled at an ω-marking exactly when it can fire to some
-ω-marking. -/
-theorem WeightedNet.omegaEnabled_iff_exists_omegaFires
-    (net : WeightedNet P T) (m : OmegaMarking P) (t : T) :
-    net.OmegaEnabled m t ↔ ∃ m', net.OmegaFires m t m' := by
-  constructor
-  · intro henabled
-    use fun p => m p - net.pre p t + net.post p t
-    exact ⟨henabled, fun _ => rfl⟩
-  · rintro ⟨_, hfires⟩
-    exact hfires.1
-
-/-- Firing a transition from an ω-marking has a unique result. -/
-theorem WeightedNet.omegaFires_is_deterministic
-    {m m₁ m₂ : OmegaMarking P} {t : T}
-    (h₁ : net.OmegaFires m t m₁) (h₂ : net.OmegaFires m t m₂) : m₁ = m₂ := by
-  funext p
-  exact (h₁.2 p).trans (h₂.2 p).symm
 
 /-! ## ω-marking transition system -/
 
@@ -219,59 +201,6 @@ theorem WeightedNet.omegaMarkingLTS_tr_iff
     net.omegaMarkingLTS.Tr src t tgt ↔ net.OmegaFires src t tgt :=
   Iff.rfl
 
-/-- A transition is enabled at an ω-marking exactly when the ω-marking LTS
-has an outgoing edge carrying that transition. -/
-theorem WeightedNet.omegaMarkingLTS_enabled_iff_exists_tr
-    (net : WeightedNet P T) (m : OmegaMarking P) (t : T) :
-    net.OmegaEnabled m t ↔ ∃ m', net.omegaMarkingLTS.Tr m t m' :=
-  net.omegaEnabled_iff_exists_omegaFires m t
-
-/-- Apply a transition sequence successively to an ω-marking.
-
-This is the deterministic ω-marking analogue of `firingSequenceResult`. It
-computes a marking for every list; an `omegaMarkingLTS.MTr` proof separately
-establishes that every transition was enabled. -/
-def WeightedNet.omegaFiringSequenceResult
-    (net : WeightedNet P T) : OmegaMarking P → List T → OmegaMarking P
-  | m, [] => m
-  | m, t :: ts =>
-      net.omegaFiringSequenceResult (net.omegaFiringResult m t) ts
-
-/-- The target of an executable ω-firing sequence is its computed
-`omegaFiringSequenceResult`. -/
-theorem WeightedNet.omegaMTr_eq_omegaFiringSequenceResult
-    {src tgt : OmegaMarking P} {labels : List T}
-    (hexec : net.omegaMarkingLTS.MTr src labels tgt) :
-    tgt = net.omegaFiringSequenceResult src labels := by
-  induction hexec with
-  | refl => rfl
-  | @stepL src t mid labels tgt hfirst _ ih =>
-      have hmid : mid = net.omegaFiringResult src t := by
-        funext p
-        exact hfirst.2 p
-      rw [WeightedNet.omegaFiringSequenceResult, ← hmid]
-      exact ih
-
-/-- An executable ω-firing sequence can be replayed from any larger source.
-Its deterministic result covers the original target. -/
-theorem WeightedNet.omegaMTr_mono
-    {src tgt largerSrc : OmegaMarking P} {labels : List T}
-    (hexec : net.omegaMarkingLTS.MTr src labels tgt)
-    (hle : src ≤ largerSrc) :
-    net.omegaMarkingLTS.MTr largerSrc labels
-        (net.omegaFiringSequenceResult largerSrc labels) ∧
-      tgt ≤ net.omegaFiringSequenceResult largerSrc labels := by
-  induction hexec generalizing largerSrc with
-  | refl => exact ⟨Cslib.LTS.MTr.refl, hle⟩
-  | @stepL src t mid labels tgt hfirst _ ih =>
-      obtain ⟨largerMid, hfirst', hmidLe⟩ := hfirst.mono hle
-      obtain ⟨htail', htgtLe⟩ := ih hmidLe
-      have hmid : largerMid = net.omegaFiringResult largerSrc t := by
-        funext p
-        exact hfirst'.2 p
-      rw [WeightedNet.omegaFiringSequenceResult, ← hmid]
-      exact ⟨Cslib.LTS.MTr.stepL hfirst' htail', htgtLe⟩
-
 /-- Adding the same ω-marking to both endpoints preserves an executable
 ω-firing sequence. -/
 theorem WeightedNet.omegaMTr_add
@@ -283,22 +212,6 @@ theorem WeightedNet.omegaMTr_add
   | refl => exact Cslib.LTS.MTr.refl
   | stepL hfirst _ ih =>
       exact Cslib.LTS.MTr.stepL (hfirst.add d) ih
-
-/-- A non-decreasing ω-firing sequence stays non-decreasing when replayed
-from a larger source. The same extra tokens are added to both endpoints. -/
-theorem WeightedNet.omegaMTr_replay_nondecreasing
-    {src tgt largerSrc : OmegaMarking P} {labels : List T}
-    (hexec : net.omegaMarkingLTS.MTr src labels tgt)
-    (hgrowth : src ≤ tgt) (hle : src ≤ largerSrc) :
-    ∃ largerTgt, net.omegaMarkingLTS.MTr largerSrc labels largerTgt ∧
-      largerSrc ≤ largerTgt := by
-  let d := largerSrc - src
-  have hsrc : src + d = largerSrc := by
-    funext p
-    exact add_tsub_cancel_of_le (hle p)
-  refine ⟨tgt + d, hsrc ▸ net.omegaMTr_add hexec d, ?_⟩
-  rw [← hsrc]
-  exact add_le_add_left hgrowth d
 
 /-! ## Weakest ω-predecessors -/
 
@@ -312,59 +225,6 @@ def WeightedNet.weakestPreOmegaMarking
     OmegaMarking P := fun p =>
   net.pre p t + (target p - net.post p t)
 
-/-- Propagate an ω-marking target backwards through a transition sequence.
-The transitions are processed from right to left, as for
-`weakestPreMarkingSequence`. -/
-def WeightedNet.weakestPreOmegaMarkingSequence
-    (net : WeightedNet P T) : List T → OmegaMarking P → OmegaMarking P
-  | [], target => target
-  | t :: ts, target =>
-      net.weakestPreOmegaMarking t
-        (net.weakestPreOmegaMarkingSequence ts target)
-
-/-- Weakest ω-predecessors distribute over concatenation: first propagate
-the target through the suffix, then through the prefix. -/
-theorem WeightedNet.weakestPreOmegaMarkingSequence_append
-    (net : WeightedNet P T) (ts₁ ts₂ : List T)
-    (target : OmegaMarking P) :
-    net.weakestPreOmegaMarkingSequence (ts₁ ++ ts₂) target =
-      net.weakestPreOmegaMarkingSequence ts₁
-        (net.weakestPreOmegaMarkingSequence ts₂ target) := by
-  induction ts₁ with
-  | nil => rfl
-  | cons t ts ih =>
-      simp only [List.cons_append,
-        WeightedNet.weakestPreOmegaMarkingSequence]
-      rw [ih]
-
-/-- Any ω-marking above `weakestPreOmegaMarking t target` enables `t`.
-Firing `t` from it produces an ω-marking covering `target`. -/
-theorem WeightedNet.exists_omegaFires_cover_of_weakestPreOmegaMarking_le
-    (net : WeightedNet P T) (t : T)
-    (target : OmegaMarking P) {src : OmegaMarking P}
-    (hsrc : net.weakestPreOmegaMarking t target ≤ src) :
-    ∃ tgt, net.OmegaFires src t tgt ∧ target ≤ tgt := by
-  let tgt : OmegaMarking P :=
-    fun p => src p - net.pre p t + net.post p t
-  have henabled : net.OmegaEnabled src t := by
-    intro p
-    calc
-      (net.pre p t : ℕ∞) ≤ net.weakestPreOmegaMarking t target p := by
-        simp [WeightedNet.weakestPreOmegaMarking]
-      _ ≤ src p := hsrc p
-  have hfires : net.OmegaFires src t tgt :=
-    ⟨henabled, fun _ => rfl⟩
-  refine ⟨tgt, hfires, ?_⟩
-  intro p
-  have hremaining : target p - net.post p t ≤
-      src p - net.pre p t :=
-    ENat.le_sub_of_add_le_left (by simp) (hsrc p)
-  calc
-    target p ≤ target p - net.post p t + net.post p t := le_tsub_add
-    _ ≤ src p - net.pre p t + net.post p t :=
-      add_le_add hremaining le_rfl
-    _ = tgt p := rfl
-
 /-- The ω-valued and concrete weakest predecessor constructions agree on
 concrete target markings. -/
 theorem WeightedNet.weakestPreOmegaMarking_coe
@@ -372,19 +232,6 @@ theorem WeightedNet.weakestPreOmegaMarking_coe
     net.weakestPreOmegaMarking t target = net.weakestPreMarking t target := by
   funext p
   simp [WeightedNet.weakestPreOmegaMarking, WeightedNet.weakestPreMarking]
-
-/-- The ω-valued and concrete weakest predecessor sequence constructions
-agree on concrete target markings. -/
-theorem WeightedNet.weakestPreOmegaMarkingSequence_coe
-    (net : WeightedNet P T) (ts : List T) (target : Marking P) :
-    net.weakestPreOmegaMarkingSequence ts target =
-      net.weakestPreMarkingSequence ts target := by
-  induction ts with
-  | nil => rfl
-  | cons t ts ih =>
-      simp only [WeightedNet.weakestPreOmegaMarkingSequence,
-        WeightedNet.weakestPreMarkingSequence]
-      rw [ih, net.weakestPreOmegaMarking_coe]
 
 /-- Propagate an ω-marking target backwards across an ω-firing.
 
@@ -409,32 +256,6 @@ theorem WeightedNet.weakestPreOmegaMarking_le_of_omegaFires
         net.pre p t + (src p - net.pre p t) :=
       add_le_add le_rfl hremaining
     _ = src p := add_tsub_cancel_of_le (hfires.1 p)
-
-/-- Any ω-marking above the weakest predecessor of a transition sequence can
-execute that sequence, and the resulting ω-marking covers `target`.
-
-```text
-weakestPreOmegaMarkingSequence ts target ≤ src
-
-src ────────────ts─────────────▶ tgt
-                                  ▲
-                                  │ target ≤ tgt
-```
--/
-theorem WeightedNet.exists_omegaMTr_cover_of_weakestPreOmegaMarkingSequence_le
-    (net : WeightedNet P T) (ts : List T)
-    (target : OmegaMarking P) {src : OmegaMarking P}
-    (hsrc : net.weakestPreOmegaMarkingSequence ts target ≤ src) :
-    ∃ tgt, net.omegaMarkingLTS.MTr src ts tgt ∧ target ≤ tgt := by
-  induction ts generalizing src with
-  | nil =>
-      exact ⟨src, Cslib.LTS.MTr.refl, hsrc⟩
-  | cons t ts ih =>
-      obtain ⟨next, hfirst, htailDemand⟩ :=
-        net.exists_omegaFires_cover_of_weakestPreOmegaMarking_le t
-          (net.weakestPreOmegaMarkingSequence ts target) hsrc
-      obtain ⟨tgt, htail, htarget⟩ := ih htailDemand
-      exact ⟨tgt, Cslib.LTS.MTr.stepL hfirst htail, htarget⟩
 
 /-! ## Relation with concrete firing semantics -/
 
@@ -669,49 +490,6 @@ reachable from `m₀` such that `m ≤ m'`. The order on markings is pointwise:
 def WeightedNet.CoverableFrom (net : WeightedNet P T)
     (m₀ m : Marking P) : Prop :=
   ∃ m', net.Reachable m₀ m' ∧ m ≤ m'
-
-/-- If the weakest predecessor of `target` through `t` is coverable, then
-`target` is coverable. A reachable marking covering the predecessor enables
-`t`, and its firing result covers `target`. -/
-theorem WeightedNet.coverableFrom_of_weakestPreMarking
-    {m₀ target : Marking P} {t : T}
-    (hpre : net.CoverableFrom m₀ (net.weakestPreMarking t target)) :
-    net.CoverableFrom m₀ target := by
-  obtain ⟨src, hreachable, hle⟩ := hpre
-  obtain ⟨hfires, htarget⟩ :=
-    net.fires_firingResult_cover_of_weakestPreMarking_le t target hle
-  exact ⟨net.firingResult src t,
-    hreachable.trans ⟨[t], WeightedNet.FiresSequence.singleton hfires⟩,
-    htarget⟩
-
-/-- If the weakest predecessor of `target` through a transition sequence is
-coverable, then `target` is coverable.
-
-A reachable marking covering the weakest predecessor can execute the complete
-sequence and reaches a marking covering `target` (monotonicity of the firing sequence):
-
-```text
-                         labels
- m₀ ──Reachable──▶ reached ─────────▶ result
-                      ▲                 ▲
-                      │ ≤               │ ≤
-                      │                 │
-        weakestPreMarkingSequence     target
-```
-
-The reachable marking covering the weakest predecessor can execute `labels`;
-the resulting marking then covers `target`. -/
-theorem WeightedNet.coverableFrom_of_weakestPreMarkingSequence
-    {m₀ target : Marking P} {labels : List T}
-    (hpre : net.CoverableFrom m₀
-      (net.weakestPreMarkingSequence labels target)) :
-    net.CoverableFrom m₀ target := by
-  obtain ⟨src, hreachable, hle⟩ := hpre
-  obtain ⟨hseq, htarget⟩ :=
-    net.firesSequence_cover_of_weakestPreMarkingSequence_le
-      labels target hle
-  exact ⟨net.firingSequenceResult src labels,
-    hreachable.trans ⟨labels, hseq⟩, htarget⟩
 
 /-- An ω-marking `mω` is ω-coverable from `m₀` when every concrete
 marking below `mω` is coverable from `m₀`.
