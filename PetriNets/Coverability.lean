@@ -348,8 +348,8 @@ private theorem WeightedNet.exists_replay_covering_target_concretisation
 /-- In the omega marking LTS, new omega values cannot
 appear after a firing sequence. -/
 private theorem WeightedNet.omegaMTr_preserves_finite
-    {src tgt : OmegaMarking P} {ts : List T} {p : P}
-    (hexec : net.omegaMarkingLTS.MTr src ts tgt)
+    {src tgt : OmegaMarking P} {σ  : List T} {p : P}
+    (hexec : net.omegaMarkingLTS.MTr src σ tgt)
     (hsrc : src p ≠ ⊤) : tgt p ≠ ⊤ := by
   induction hexec with
   | refl => exact hsrc
@@ -358,9 +358,11 @@ private theorem WeightedNet.omegaMTr_preserves_finite
       rw [hfirst.2 p]
       simp [hsrc, ENat.add_eq_top]
 
-/-- A concrete replay covering the target demand gains at least one token
-at a place that strictly grows in the ω-execution. -/
-private theorem WeightedNet.exists_concrete_replay_growsAt
+/--Given `src - σ -> tgt` an ω-execution with `src <[p] for some p,
+and a K-concretisation of `tgt`, there exists an `L` concretisation of `src`
+from which we can fire `σ` and reach a marking covering K-concretisation of `tgt`
+where the place `p` strictly grows. -/
+private theorem WeightedNet.exists_replay_covering_target_concretisation_grows_at
     [Fintype P]
     {src tgt : OmegaMarking P} {ts : List T} {p : P}
     (hexec : net.omegaMarkingLTS.MTr src ts tgt)
@@ -369,16 +371,22 @@ private theorem WeightedNet.exists_concrete_replay_growsAt
       net.FiresSequence (src.concretiseUniform L) ts reached ∧
       tgt.concretiseUniform K ≤ reached ∧
       src.concretiseUniform L p + 1 ≤ reached p := by
+  -- First obtain a replay that covers the target K-concretisation
   obtain ⟨L, reached, hfire, hcover⟩ :=
     net.exists_replay_covering_target_concretisation hexec K
+  -- if `src p < something`, it cannot be the top element
   have hsrc : src p ≠ ⊤ := ne_top_of_lt hgrowth
+  -- firing keeps place `p` finite at `tgt`
   have htgt := net.omegaMTr_preserves_finite hexec hsrc
+  -- because p is finite we can prove:
   have hlt : src.concretiseUniform L p < tgt.concretiseUniform K p := by
     apply ENat.natCast_lt_natCast.mp
     rw [src.concretise_apply_of_ne_top hsrc,
       tgt.concretise_apply_of_ne_top htgt]
     exact hgrowth
-  exact ⟨L, reached, hfire, hcover, hlt.trans_le (hcover p)⟩
+  -- use the obtained L and reached as witnesses
+  use L, reached
+  exact ⟨hfire, hcover, hlt.trans_le (hcover p)⟩
 
 /-- A repetition budget fits below an ω-marking when the concrete source
 already fits below it and the replay loses no tokens at its finite places. -/
@@ -414,7 +422,7 @@ theorem WeightedNet.exists_concrete_replay_repeated_growsAt
         WeightedNet.FiresSequence.nil _, le_rfl, fun h => (Nat.lt_irrefl 0 h).elim⟩
   | succ n =>
       obtain ⟨L, reached, hfire, hcover, hp⟩ :=
-        net.exists_concrete_replay_growsAt hexec hgrowth K
+        net.exists_replay_covering_target_concretisation_grows_at hexec hgrowth K
       let base := src.concretiseUniform L
       let start := base + n • (base - reached)
       obtain ⟨hrepeated, hgain⟩ := hfire.repeat_with_budget_grows_at hp n
