@@ -345,7 +345,8 @@ private theorem WeightedNet.exists_replay_covering_target_concretisation
   -- use L, the shifted firing and inequalities on target markings
   exact ⟨L, _, hshifted, hcover.trans (by simp)⟩
 
-/-- An ordinary ω-execution preserves finiteness at each finite place. -/
+/-- In the omega marking LTS, new omega values cannot
+appear after a firing sequence. -/
 private theorem WeightedNet.omegaMTr_preserves_finite
     {src tgt : OmegaMarking P} {ts : List T} {p : P}
     (hexec : net.omegaMarkingLTS.MTr src ts tgt)
