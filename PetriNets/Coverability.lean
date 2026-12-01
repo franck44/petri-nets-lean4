@@ -456,18 +456,14 @@ theorem WeightedNet.exists_concrete_replay_repeated_growsAt
 
 /-! ## Coverability -/
 
-/-- A marking `m` is coverable from `m₀` when there is a marking `m'`
-reachable from `m₀` such that `m ≤ m'`. The order on markings is pointwise:
-`m ≤ m'` means that `m p ≤ m' p` for every place `p`. -/
+/-- A marking `m` is coverable from `m₀` when there is a marking `m'`,
+reachable from `m₀` such that `m ≤ m'`. -/
 def WeightedNet.CoverableFrom (net : WeightedNet P T)
     (m₀ m : Marking P) : Prop :=
   ∃ m', net.Reachable m₀ m' ∧ m ≤ m'
 
 /-- An ω-marking `mω` is ω-coverable from `m₀` when every concrete
-marking below `mω` is coverable from `m₀`.
-
-Equivalently, the downward closure of `mω` among concrete markings is
-contained in the downward closure of the reachable markings from `m₀`:
+marking below `mω` is coverable from `m₀`:
 
 ```text
 ∀ m, m ≤ mω → ∃ m', Reachable m₀ m' ∧ m ≤ m'.
@@ -477,39 +473,16 @@ def WeightedNet.OmegaCoverableFrom (net : WeightedNet P T)
     (m₀ : Marking P) (mω : OmegaMarking P) : Prop :=
   ∀ m : Marking P, m ≤ mω → net.CoverableFrom m₀ m
 
-/-- Obtain a reachable cover for a chosen concretisation of an
-ω-coverable marking.
-
-The marking `mω.concretiseUniform K` retains the exact finite components of
-`mω` and uses `K` wherever `mω p = ω`. Since this concrete marking
-is below `mω`, the definition of `OmegaCoverableFrom` supplies a reachable
-marking `reached` which covers it:
-
-```text
-                mω
-                 ▲
-                 │ ≤
- mω.concretiseUniform K
-                 │ ≤
-                 ▼
-              reached
-                 ▲
-                 │ Reachable
-                 │
-                m₀
-```
-
-Equivalently, the resulting reachable marking satisfies:
-
-* if `mω p = (n : ℕ∞)` for some `n : ℕ`, then `n ≤ reached p`; and
-* if `mω p = ω`, then `K ≤ reached p`.
-
-The reachable witness may depend on the chosen uniform reserve `K`. -/
+/-- If an ω-marking `mω` is ω-coverable from `m₀`, then any
+K-concretisation of `mω` is coverable from `m₀`. -/
 theorem WeightedNet.OmegaCoverableFrom.coverable_concretise
     {m₀ : Marking P} {mω : OmegaMarking P}
     (h : net.OmegaCoverableFrom m₀ mω) (K : ℕ) :
     net.CoverableFrom m₀ (mω.concretiseUniform K) := by
-  exact h (mω.concretiseUniform K) (mω.concretise_toOmega_le K)
+  -- the K-concretisation of mω
+  let m := mω.concretiseUniform K
+  -- a concretisation is always below the original ω-marking
+  exact h m (mω.concretise_toOmega_le K)
 
 /-- An ω-marking `mω` is `K`-coverable from `m₀` when its concretisation with
 `K` tokens at every `ω`-place is coverable from `m₀`. Its finite components
@@ -520,32 +493,25 @@ def WeightedNet.KCoverableFrom (net : WeightedNet P T)
 
 /-- For finitely many places, ω-coverability is equivalent to `K`-coverability
 for every `K`.
-
-Thus it suffices to show that, for every `K`, one reachable marking covers the
-finite components of `mω` and has at least `K` tokens at every `ω`-place. -/
+For the only direction, ω-coverability implies `K`-coverability for every `K`.
+For the reverse direction, if we start with an arbitrary concretisation, we find a uniform
+concretisation above it and cover it.
+-/
 theorem WeightedNet.omegaCoverableFrom_iff_forall_kCoverableFrom
     [Fintype P]
     {m₀ : Marking P} {mω : OmegaMarking P} :
     net.OmegaCoverableFrom m₀ mω ↔
       ∀ K, net.KCoverableFrom m₀ mω K := by
-  classical
   constructor
-  · intro hsound K
-    exact hsound.coverable_concretise K
-  · intro hrealise demand hdemand
-    let K := ∑ p, demand p
-    obtain ⟨reached, hreachable, hcover⟩ := hrealise K
-    refine ⟨reached, hreachable, fun p => ?_⟩
-    apply (show demand p ≤ mω.concretiseUniform K p by
-      by_cases hp : mω p = ⊤
-      · simp only [OmegaMarking.concretiseUniform, hp, ↓reduceIte]
-        exact Finset.single_le_sum
-          (fun q _ => Nat.zero_le (demand q)) (Finset.mem_univ p)
-      · simp only [OmegaMarking.concretiseUniform, hp, ↓reduceIte]
-        apply ENat.natCast_le_natCast.mp
-        rw [ENat.natCast_toNat hp]
-        exact hdemand p).trans
-    exact hcover p
+  · intro homegacoverable K
+    exact homegacoverable.coverable_concretise K
+  · intro hKrealise demand hdemand
+    -- get a uniform concretisation that covers the demand
+    obtain ⟨K, hbudget⟩ := OmegaMarking.exists_uniform_concretise_ge hdemand
+    -- get a marking that covers the uniform concretisation
+    obtain ⟨reached, hreachable, hcover⟩ := hKrealise K
+    -- transitivity of the cover relation
+    exact ⟨reached, hreachable, hbudget.trans hcover⟩
 
 /-- The initial marking embedded as an ω-marking is ω-coverable from
 itself. Every concrete marking below `m₀` is covered by the reachable
