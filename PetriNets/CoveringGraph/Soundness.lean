@@ -45,19 +45,19 @@ private theorem history_growth_witnesses_of_newOmegaPlaces
     (htr : (coveringLTS net).Tr src t tgt) :
     ∀ p ∈ newOmegaPlaces src tgt,
       ∃ earlier ∈ src.history,
-        earlier <[p] rawSuccessor net src.marking t := by
+        earlier <[p] net.omegaFiringResult src.marking t := by
   intro p hp
   have hpParts := Finset.mem_sdiff.mp hp
   have hpAccelerated : p ∈ Node.acceleratedPlaces
-      (rawSuccessor net src.marking t) src := by
+      (net.omegaFiringResult src.marking t) src := by
     by_contra hpNot
     have hpTgtTop : tgt.marking p = ⊤ :=
       OmegaMarking.mem_omegaPlaces.mp hpParts.1
-    have hpRawTop : rawSuccessor net src.marking t p = ⊤ := by
+    have hpRawTop : net.omegaFiringResult src.marking t p = ⊤ := by
       rw [htr.2.2] at hpTgtTop
       simpa [successor, OmegaMarking.accelerateFinset, hpNot] using hpTgtTop
     apply hpParts.2
-    rw [← omegaPlaces_rawSuccessor (net := net) src.marking t,
+    rw [← omegaPlaces_firingResult (net := net) src.marking t,
       OmegaMarking.mem_omegaPlaces]
     exact hpRawTop
   simpa [Node.acceleratedPlaces] using hpAccelerated
@@ -83,7 +83,7 @@ private theorem growth_segments_of_newOmegaPlaces
     ∀ p ∈ newOmegaPlaces src tgt,
       ∃ ancestor segment,
         (coveringLTS net).MTr ancestor segment src ∧
-        ancestor.marking <[p] rawSuccessor net src.marking t := by
+        ancestor.marking <[p] net.omegaFiringResult src.marking t := by
   obtain ⟨pre, hprefix⟩ := hreach
   intro p hp
   obtain ⟨a, ha, hgrows⟩ :=
@@ -116,14 +116,14 @@ private theorem omegaTr_of_coveringTr
     · simp [OmegaMarking.accelerate, hp]
     · have hfinite := fun heq => hp (hA p heq)
       have hacc : p ∉ Node.acceleratedPlaces
-          (rawSuccessor net src.marking t) src := by
+          (net.omegaFiringResult src.marking t) src := by
         intro ha
         apply hfinite
         rw [htr.2.2]
         exact successor_eq_top_of_mem_acceleratedPlaces _ _ ha
       rw [htr.2.2]
       simp [successor, OmegaMarking.accelerateFinset, OmegaMarking.accelerate,
-        hp, hacc, rawSuccessor]
+        hp, hacc, WeightedNet.omegaFiringResult]
 
 /-- Replay a covering-LTS execution as an ordinary ω-execution with the
 same transition labels. Choose a set `A` containing every ω-place of the
@@ -149,13 +149,13 @@ private theorem omegaMTr_of_coveringMTr
 
 /-- Replay a covering suffix followed by the final raw firing. The replay
 starts with the source's existing ω-places set to ω. -/
-private theorem omegaMTr_to_rawSuccessor
+private theorem omegaMTr_to_firingResult
     {earlier src tgt : Node P} {segment : List T} {t : T}
     (hsegment : (coveringLTS net).MTr earlier segment src)
     (htr : (coveringLTS net).Tr src t tgt) :
     net.omegaMarkingLTS.MTr
       (OmegaMarking.accelerate {q | src.marking q = ⊤} earlier.marking)
-      (segment ++ [t]) (rawSuccessor net src.marking t) := by
+      (segment ++ [t]) (net.omegaFiringResult src.marking t) := by
   have hreplay := omegaMTr_of_coveringMTr
     (A := {q | src.marking q = ⊤}) hsegment (fun _ h => h)
   have hsrc : OmegaMarking.accelerate {q | src.marking q = ⊤}
@@ -163,7 +163,7 @@ private theorem omegaMTr_to_rawSuccessor
     funext q
     by_cases hq : src.marking q = ⊤ <;> simp [OmegaMarking.accelerate, hq]
   rw [hsrc] at hreplay
-  have hfire : net.OmegaFires src.marking t (rawSuccessor net src.marking t) :=
+  have hfire : net.OmegaFires src.marking t (net.omegaFiringResult src.marking t) :=
     ⟨htr.2.1, fun _ => rfl⟩
   exact Cslib.LTS.MTr.stepR net.omegaMarkingLTS hreplay hfire
 
@@ -184,7 +184,7 @@ src.marking ──────────────────────�
      │                                            │
      │ ordinary ω-firing t                        │ ordinary ω-firing t
      ▼                                            ▼
-rawSuccessor ─────────────────────────────────▶ tgt.marking
+omegaFiringResult ─────────────────────────────────▶ tgt.marking
                    accelerate at A
 
 A = newOmegaPlaces src tgt
@@ -196,10 +196,10 @@ The equality proved here identifies the lower route with `tgt.marking`. -/
 private theorem accelerate_newOmegaPlaces_eq_target
     {src tgt : Node P} {t : T} (htr : (coveringLTS net).Tr src t tgt) :
     OmegaMarking.accelerateFinset (newOmegaPlaces src tgt)
-      (rawSuccessor net src.marking t) = tgt.marking := by
+      (net.omegaFiringResult src.marking t) = tgt.marking := by
   funext p
-  have hraw : rawSuccessor net src.marking t p = ⊤ ↔ src.marking p = ⊤ := by
-    simp [rawSuccessor]
+  have hraw : net.omegaFiringResult src.marking t p = ⊤ ↔ src.marking p = ⊤ := by
+    simp [WeightedNet.omegaFiringResult]
   have hmem : p ∈ newOmegaPlaces src tgt ↔
       tgt.marking p = ⊤ ∧ src.marking p ≠ ⊤ := by
     simp [newOmegaPlaces, OmegaMarking.mem_omegaPlaces]
@@ -209,7 +209,7 @@ private theorem accelerate_newOmegaPlaces_eq_target
     · simp [OmegaMarking.accelerateFinset, hmem.mpr ⟨ht, hs⟩, ht]
     · have hn : p ∉ newOmegaPlaces src tgt := fun hp => ht (hmem.mp hp).1
       rw [htr.2.2] at ht
-      have ha : p ∉ Node.acceleratedPlaces (rawSuccessor net src.marking t) src :=
+      have ha : p ∉ Node.acceleratedPlaces (net.omegaFiringResult src.marking t) src :=
         fun hp => ht (successor_eq_top_of_mem_acceleratedPlaces src t hp)
       simp only [OmegaMarking.accelerateFinset, ite_eq_right hn]
       rw [htr.2.2]
@@ -241,7 +241,7 @@ private theorem omegaCoverableFrom_of_coveringLTS_tr
     (hsrc : net.OmegaCoverableFrom m₀ src.marking)
     (htr : (coveringLTS net).Tr src t tgt) :
     net.OmegaCoverableFrom m₀ tgt.marking := by
-  let raw := rawSuccessor net src.marking t
+  let raw := net.omegaFiringResult src.marking t
   have hfire : net.OmegaFires src.marking t raw := ⟨htr.2.1, fun _ => rfl⟩
   have hraw := net.omegaCoverableFrom_of_omegaFires hsrc hfire
   rw [← accelerate_newOmegaPlaces_eq_target htr]
@@ -251,10 +251,10 @@ private theorem omegaCoverableFrom_of_coveringLTS_tr
     growth_segments_of_newOmegaPlaces ⟨pre, hprefix⟩ htr p hp
   have hpFinite : src.marking p ≠ ⊤ :=
     fun htop => (Finset.mem_sdiff.mp hp).2 (OmegaMarking.mem_omegaPlaces.mpr htop)
-  refine ⟨_, segment ++ [t], omegaMTr_to_rawSuccessor hsegment htr, ?_, ?_⟩
+  refine ⟨_, segment ++ [t], omegaMTr_to_firingResult hsegment htr, ?_, ?_⟩
   · intro q
     by_cases hq : src.marking q = ⊤
-    · simp [OmegaMarking.accelerate, raw, rawSuccessor, hq]
+    · simp [OmegaMarking.accelerate, raw, WeightedNet.omegaFiringResult, hq]
     · simpa [OmegaMarking.accelerate, hq] using hgrowth.1 q
   · simpa [OmegaMarking.accelerate, hpFinite] using hgrowth.2
 

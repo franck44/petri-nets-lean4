@@ -69,13 +69,13 @@ private theorem not_lt_of_omegaPlaces_eq_mTr
         OmegaMarking.omegaPlaces tgt.marking := by
       exact omegaPlaces_eq_of_between_mTr hprefix hlast homega
     -- the last step adds no ω-places, so its target is the raw successor
-    have htgtRaw : tgt.marking = rawSuccessor net pred.marking t := by
+    have htgtRaw : tgt.marking = net.omegaFiringResult pred.marking t := by
       rw [htr.2.2]
-      exact successor_marking_eq_rawSuccessor_of_omegaPlaces_eq pred t
+      exact successor_marking_eq_firingResult_of_omegaPlaces_eq pred t
         (by simpa only [htr.2.2] using homegaPred)
     -- because src.marking p < tgt.marking p, the place p is selected for acceleration
     have hselected : p ∈ Node.acceleratedPlaces
-        (rawSuccessor net pred.marking t) pred := by
+        (net.omegaFiringResult pred.marking t) pred := by
       apply Node.mem_acceleratedPlaces (marking_mem_history_of_mTr hprefix)
       rw [← htgtRaw]
       exact ⟨hlt.le, hp⟩

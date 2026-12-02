@@ -59,25 +59,19 @@ end FinitePlaces
 
 end Node
 
-/-- The raw marking obtained by applying the firing rule for `t` at
-`m`. When `t` is enabled, this is its unique ω-firing result. -/
-def rawSuccessor (net : WeightedNet P T) (m : OmegaMarking P)
-    (t : T) : OmegaMarking P :=
-  fun p => m p - net.pre p t + net.post p t
-
 /-- The firing rule does not modify the places equal to `ω`. -/
-theorem omegaPlaces_rawSuccessor [Fintype P]
+theorem omegaPlaces_firingResult [Fintype P]
     (m : OmegaMarking P) (t : T) :
-    OmegaMarking.omegaPlaces (rawSuccessor net m t) =
+    OmegaMarking.omegaPlaces (net.omegaFiringResult m t) =
       OmegaMarking.omegaPlaces m := by
   ext p
-  simp [OmegaMarking.mem_omegaPlaces, rawSuccessor]
+  simp [OmegaMarking.mem_omegaPlaces, WeightedNet.omegaFiringResult]
 
 /-- The successor accelerates the raw firing result with
 the places that are selected by the complete history of `src`. -/
 def successor [FinEnum P] (net : WeightedNet P T) (src : Node P)
     (t : T) : Node P :=
-  let raw := rawSuccessor net src.marking t
+  let raw := net.omegaFiringResult src.marking t
   src ++ OmegaMarking.accelerateFinset (Node.acceleratedPlaces raw src) raw
 
 @[simp]
@@ -85,14 +79,14 @@ theorem successor_marking [FinEnum P] (net : WeightedNet P T)
     (src : Node P) (t : T) :
     (successor net src t).marking =
       OmegaMarking.accelerateFinset
-        (Node.acceleratedPlaces (rawSuccessor net src.marking t) src)
-        (rawSuccessor net src.marking t) :=
+        (Node.acceleratedPlaces (net.omegaFiringResult src.marking t) src)
+        (net.omegaFiringResult src.marking t) :=
   rfl
 
 /-- The raw successor is below the accelerated successor. -/
-theorem rawSuccessor_le_successor [FinEnum P] (net : WeightedNet P T)
+theorem firingResult_le_successor [FinEnum P] (net : WeightedNet P T)
     (src : Node P) (t : T) :
-    rawSuccessor net src.marking t ≤ (successor net src t).marking := by
+    net.omegaFiringResult src.marking t ≤ (successor net src t).marking := by
   rw [successor_marking]
   exact OmegaMarking.le_accelerateFinset _ _
 
@@ -107,13 +101,13 @@ successor. -/
 theorem successor_preserves_top [FinEnum P] (src : Node P) (t : T) {p : P}
     (hp : src.marking p = ⊤) :
     (successor net src t).marking p = ⊤ := by
-  simp [successor, OmegaMarking.accelerateFinset, rawSuccessor, hp]
+  simp [successor, OmegaMarking.accelerateFinset, WeightedNet.omegaFiringResult, hp]
 
 /-- Every place selected by the acceleration rule is `ω` in the successor. -/
 theorem successor_eq_top_of_mem_acceleratedPlaces [FinEnum P]
     (src : Node P) (t : T) {p : P}
     (hp : p ∈ Node.acceleratedPlaces
-      (rawSuccessor net src.marking t) src) :
+      (net.omegaFiringResult src.marking t) src) :
     (successor net src t).marking p = ⊤ := by
   simp [successor, OmegaMarking.accelerateFinset, hp]
 
@@ -142,7 +136,7 @@ theorem fires_le_successor [FinEnum P]
   -- by monotonicity we have a firing from `src` to `tgt ≥ m'`.
   obtain ⟨tgt, hsrcToTgt, hle⟩ := homegaFires.mono hcover
   -- `tgt` is equal to the raw successot of `src`
-  have hsrcToTgtEq : tgt = rawSuccessor net src.marking t := by
+  have hsrcToTgtEq : tgt = net.omegaFiringResult src.marking t := by
     funext p
     exact hsrcToTgt.2 p
   -- we need to prove `t` enabled at `src` and the (accelerated) successor covers `m'`
@@ -150,18 +144,18 @@ theorem fires_le_successor [FinEnum P]
   · exact hsrcToTgt.1
   · apply hle.trans
     rw [hsrcToTgtEq]
-    exact rawSuccessor_le_successor net src t
+    exact firingResult_le_successor net src t
 
 /-- If a successor introduces no new `ω`-place, acceleration did not change
 the raw firing result. -/
-theorem successor_marking_eq_rawSuccessor_of_omegaPlaces_eq [FinEnum P]
+theorem successor_marking_eq_firingResult_of_omegaPlaces_eq [FinEnum P]
     (src : Node P) (t : T)
     (homega : OmegaMarking.omegaPlaces src.marking =
       OmegaMarking.omegaPlaces (successor net src t).marking) :
-    (successor net src t).marking = rawSuccessor net src.marking t := by
+    (successor net src t).marking = net.omegaFiringResult src.marking t := by
   funext p
   by_cases hp : p ∈ Node.acceleratedPlaces
-      (rawSuccessor net src.marking t) src
+      (net.omegaFiringResult src.marking t) src
   · have htgtTop : (successor net src t).marking p = ⊤ :=
       successor_eq_top_of_mem_acceleratedPlaces src t hp
     have hpTgt : p ∈ OmegaMarking.omegaPlaces
@@ -171,8 +165,8 @@ theorem successor_marking_eq_rawSuccessor_of_omegaPlaces_eq [FinEnum P]
     have hpSrc : p ∈ OmegaMarking.omegaPlaces src.marking := by
       rwa [homega]
     have hpRaw : p ∈ OmegaMarking.omegaPlaces
-        (rawSuccessor net src.marking t) := by
-      rw [omegaPlaces_rawSuccessor]
+        (net.omegaFiringResult src.marking t) := by
+      rw [omegaPlaces_firingResult]
       exact hpSrc
     rw [OmegaMarking.mem_omegaPlaces] at hpRaw
     exact htgtTop.trans hpRaw.symm
