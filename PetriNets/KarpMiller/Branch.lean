@@ -36,26 +36,16 @@ structure Branch (P : Type*) where
 
 namespace Branch
 
-/-- The complete history of a branch: its ancestors followed by its current
-marking. This list is nonempty by construction. -/
-def history (branch : Branch P) :
-    List (OmegaMarking P) :=
-  branch.ancestors ++ [branch.marking]
-
 /-- The root node carrying the initial ω-marking. -/
 def root (m₀ : OmegaMarking P) : Branch P where
   marking := m₀
   ancestors := []
 
-/-- The root node obtained by embedding an ordinary initial marking. -/
-def initial (m₀ : Marking P) : Branch P :=
-  root m₀.toOmega
-
 /-- Extend a branch with a new current marking. -/
 def append (branch : Branch P)
     (m : OmegaMarking P) : Branch P where
   marking := m
-  ancestors := branch.history
+  ancestors := branch.ancestors ++ [branch.marking]
 
 /-- `branch ++ m` extends `branch` with the successor marking `m`. -/
 instance : HAppend (Branch P) (OmegaMarking P) (Branch P) where
@@ -68,7 +58,7 @@ theorem append_marking (branch : Branch P) (m : OmegaMarking P) :
 
 @[simp]
 theorem append_ancestors (branch : Branch P) (m : OmegaMarking P) :
-    (branch ++ m).ancestors = branch.history :=
+    (branch ++ m).ancestors = branch.ancestors ++ [branch.marking] :=
   rfl
 
 /-- A branch is a first occurrence when its current marking does not duplicate
@@ -82,21 +72,18 @@ variable [FinEnum P]
 
 /-- The places accelerated when the Karp–Miller algorithm expands `branch`.
 
-Expanding a branch first fires a transition and produces a successor
+Expanding a branch first fires a transition and produces a raw successor
 marking `m`. The algorithm then compares `m` with the complete history of the
-branch. A place `p` is accelerated when some
-marking `a` in the history of `branch` satisfies:
-
+branch. A place `p` in `m` is accelerated when some marking `a` in the history
+of `branch` satisfies:
 ```text
 a ≤ m    and    a p < m p.
 ```
 
-The value of every such place is replaced by `ω`. This acceleration ensures
-that persistent growth is eventually represented by `ω`, which is essential
-for termination of the Karp–Miller construction. -/
+The acceleration replaces the value of every such place by `ω`. -/
 def acceleratedPlaces (m : OmegaMarking P) (branch : Branch P) : Finset P :=
   Finset.univ.filter fun p =>
-    ∃ a ∈ branch.history, a ≤ m ∧ a p < m p
+    ∃ a ∈ branch.ancestors ++ [branch.marking], a ≤ m ∧ a p < m p
 
 end FinitePlaces
 

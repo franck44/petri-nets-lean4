@@ -51,7 +51,7 @@ decreasing_by
 /-- The tree computed from `m₀` has finitely many distinct markings. -/
 theorem karpMillerDFS_finite [FinEnum P] [FinEnum T]
     (net : WeightedNet P T) (m₀ : Marking P) :
-    (karpMillerDFS net (Branch.initial m₀)).Finite :=
+    (karpMillerDFS net (Branch.root m₀)).Finite :=
   KarpMillerTree.finite _
 
 end PetriNet.KarpMiller

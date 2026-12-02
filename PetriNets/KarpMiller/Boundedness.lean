@@ -31,7 +31,7 @@ tree marking has ω at every place in the set. -/
 theorem WeightedNet.simultaneouslyUnboundedFrom_iff_exists_tree_marking
     (net : WeightedNet P T) (m₀ : Marking P) (places : Set P) :
     net.SimultaneouslyUnboundedFrom m₀ places ↔
-      ∃ label, (karpMillerDFS net (Branch.initial m₀)).HasNode label ∧
+      ∃ label, (karpMillerDFS net (Branch.root m₀)).HasNode label ∧
         ∀ p ∈ places, label p = ⊤ := by
   rw [CoveringGraph.simultaneouslyUnboundedFrom_iff_exists_omega (net := net) m₀ places]
   simp only [karpMillerDFS_hasNode_iff_exists_coveringLTS_canReach]
@@ -42,7 +42,7 @@ many tokens together. Search for one tree marking with ω at every given place. 
 def WeightedNet.decidableSimultaneouslyUnboundedFrom
     (net : WeightedNet P T) (m₀ : Marking P) (places : Finset P) :
     Decidable (net.SimultaneouslyUnboundedFrom m₀ (places : Set P)) :=
-  let tree := karpMillerDFS net (Branch.initial m₀)
+  let tree := karpMillerDFS net (Branch.root m₀)
   decidable_of_iff
     (tree.collectNodes.any (fun m => decide (∀ p ∈ places, m p = ⊤)) = true) (by
       simp only [List.any_eq_true, decide_eq_true_eq,
@@ -66,7 +66,7 @@ searching the Karp–Miller tree for a marking that contains ω. -/
 def WeightedNet.decidableFiniteReachable
     (net : WeightedNet P T) (m₀ : Marking P) :
     Decidable (Finite {m : Marking P // net.Reachable m₀ m}) :=
-  let tree := karpMillerDFS net (Branch.initial m₀)
+  let tree := karpMillerDFS net (Branch.root m₀)
   decidable_of_iff
     (¬ tree.collectNodes.any (fun m => decide (∃ p, m p = ⊤)) = true) (by
       simp only [List.any_eq_true, decide_eq_true_eq, KarpMillerTree.mem_collectNodes_iff]

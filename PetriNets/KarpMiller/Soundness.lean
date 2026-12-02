@@ -34,7 +34,7 @@ theorem karpMillerDFS_omegaCoverableFrom_of_hasNode
     [FinEnum P] [FinEnum T] (net : WeightedNet P T) (m₀ : Marking P)
     {mω : OmegaMarking P}
     (hnode :
-      (karpMillerDFS net (Branch.initial m₀)).HasNode mω) :
+      (karpMillerDFS net (Branch.root m₀)).HasNode mω) :
     net.OmegaCoverableFrom m₀ mω := by
   obtain ⟨node, hreach, hmarking⟩ :=
     (karpMillerDFS_hasNode_iff_exists_coveringLTS_canReach net m₀ mω).mp hnode

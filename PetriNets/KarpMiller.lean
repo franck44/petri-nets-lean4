@@ -82,7 +82,7 @@ from the root branch `src`. For a net with initial marking `m₀`, the initial
 call is:
 
 ```lean
-karpMillerDFS net (Branch.initial m₀)
+karpMillerDFS net (Branch.root m₀)
 ```
 
 Recursive calls receive the current branch, whose ancestors record the path
@@ -158,11 +158,11 @@ decreasing_by exact ⟨t, hnext⟩
 /-- Every marking in the Karp–Miller tree labels a reachable covering-LTS node. -/
 theorem exists_coveringLTS_canReach_of_karpMillerDFS_hasNode
     (net : WeightedNet P T) (m₀ : Marking P) (mω : OmegaMarking P)
-    (h : (karpMillerDFS net (Branch.initial m₀)).HasNode mω) :
+    (h : (karpMillerDFS net (Branch.root m₀)).HasNode mω) :
     ∃ node, (CoveringGraph.coveringLTS net).CanReach
       (CoveringGraph.Node.initial m₀) node ∧ node.marking = mω := by
   obtain ⟨ts, node, hexec, hmarking⟩ :=
-    exists_coveringMTr_of_karpMillerDFS_hasNode net (Branch.initial m₀) h
+    exists_coveringMTr_of_karpMillerDFS_hasNode net (Branch.root m₀) h
   exact ⟨node, ⟨ts, hexec⟩, hmarking⟩
 
 /-- Every reachable covering-LTS label occurs in the Karp–Miller tree. -/
@@ -170,7 +170,7 @@ theorem karpMillerDFS_hasNode_of_exists_coveringLTS_canReach
     (net : WeightedNet P T) (m₀ : Marking P) (mω : OmegaMarking P)
     (h : ∃ node, (CoveringGraph.coveringLTS net).CanReach
       (CoveringGraph.Node.initial m₀) node ∧ node.marking = mω) :
-    (karpMillerDFS net (Branch.initial m₀)).HasNode mω := by
+    (karpMillerDFS net (Branch.root m₀)).HasNode mω := by
   obtain ⟨node, ⟨ts, hexec⟩, rfl⟩ := h
   exact karpMillerDFS_hasNode_of_coveringMTr net hexec
 
@@ -178,7 +178,7 @@ theorem karpMillerDFS_hasNode_of_exists_coveringLTS_canReach
 reachable from the initial node of the covering LTS. -/
 theorem karpMillerDFS_hasNode_iff_exists_coveringLTS_canReach
     (net : WeightedNet P T) (m₀ : Marking P) (mω : OmegaMarking P) :
-    (karpMillerDFS net (Branch.initial m₀)).HasNode mω ↔
+    (karpMillerDFS net (Branch.root m₀)).HasNode mω ↔
       ∃ node, (CoveringGraph.coveringLTS net).CanReach
         (CoveringGraph.Node.initial m₀) node ∧ node.marking = mω :=
   ⟨exists_coveringLTS_canReach_of_karpMillerDFS_hasNode net m₀ mω,

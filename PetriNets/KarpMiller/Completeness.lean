@@ -35,7 +35,7 @@ theorem karpMillerDFS_covers_of_reachable
     {m₀ tgt : Marking P}
     (hreach : net.Reachable m₀ tgt) :
     ∃ mω,
-      (karpMillerDFS net (Branch.initial m₀)).HasNode mω ∧
+      (karpMillerDFS net (Branch.root m₀)).HasNode mω ∧
       tgt ≤ mω := by
   obtain ⟨node, hnode, hcover⟩ := CoveringGraph.coveringLTS_covers_of_reachable net hreach
   exact ⟨node.marking,

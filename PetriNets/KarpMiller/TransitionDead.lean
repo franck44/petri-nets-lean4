@@ -29,7 +29,7 @@ enables it. -/
 theorem WeightedNet.transitionDeadFrom_iff_no_enabled_tree_marking
     (net : WeightedNet P T) (m₀ : Marking P) (t : T) :
     net.TransitionDeadFrom m₀ t ↔
-      ¬ ∃ m, (karpMillerDFS net (Branch.initial m₀)).HasNode m ∧
+      ¬ ∃ m, (karpMillerDFS net (Branch.root m₀)).HasNode m ∧
         net.OmegaEnabled m t := by
   rw [CoveringGraph.transitionDeadFrom_iff_no_enabled_covering_node net m₀ t]
   simp only [karpMillerDFS_hasNode_iff_exists_coveringLTS_canReach]
@@ -40,7 +40,7 @@ markings for one that enables `t`. -/
 def WeightedNet.decidableTransitionDeadFrom
     (net : WeightedNet P T) (m₀ : Marking P) (t : T) :
     Decidable (net.TransitionDeadFrom m₀ t) :=
-  let tree := karpMillerDFS net (Branch.initial m₀)
+  let tree := karpMillerDFS net (Branch.root m₀)
   decidable_of_iff
     (¬ tree.collectNodes.any (fun m => decide (∀ p, (net.pre p t : ℕ∞) ≤ m p)) = true) (by
       simp only [List.any_eq_true, decide_eq_true_eq, KarpMillerTree.mem_collectNodes_iff]
