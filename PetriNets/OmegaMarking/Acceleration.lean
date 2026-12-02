@@ -31,6 +31,16 @@ def accelerateFinset {P : Type*} [DecidableEq P] (A : Finset P)
     (m : OmegaMarking P) : OmegaMarking P :=
   fun p => if p ∈ A then ⊤ else m p
 
+/-- Adding ω at the places in `A` and zero elsewhere accelerates `m` on `A`. -/
+theorem add_eq_accelerateFinset {P : Type*} [DecidableEq P]
+    (A : Finset P) (m : OmegaMarking P) :
+    m + (fun p => if p ∈ A then ⊤ else 0 : OmegaMarking P) =
+      accelerateFinset A m := by
+  funext p
+  by_cases hp : p ∈ A
+  · simp [accelerateFinset, hp]
+  · simp [accelerateFinset, hp]
+
 /-- A place selected for acceleration has value `ω`. -/
 @[simp]
 theorem accelerate_apply_of_mem {P : Type*} {A : Set P}
