@@ -27,6 +27,10 @@ namespace PetriNet.CoveringGraph
 variable {P T : Type*}
 variable {net : WeightedNet P T}
 
+/-- Decide whether `src` grows to `tgt` at `p` by checking that
+`src ≤ tgt` pointwise and that `src p < tgt p`. This lets
+`Node.acceleratedPlaces` decide whether a marking in the node history
+witnesses growth at a candidate place. -/
 instance instDecidableGrowsAt {P α : Type*} [LE α] [LT α]
     (src tgt : P → α) (p : P)
     [Decidable (src ≤ tgt)] [Decidable (src p < tgt p)] :
