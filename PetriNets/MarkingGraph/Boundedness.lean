@@ -42,15 +42,15 @@ def WeightedNet.PlaceUnboundedFrom {P T : Type*} (net : WeightedNet P T)
     (m₀ : Marking P) (p : P) : Prop :=
   ∀ B : ℕ, ∃ m, net.Reachable m₀ m ∧ B < m p
 
-/-- The places in `places` are simultaneously unbounded from `m₀` when,
+/-- The places in `A` are simultaneously unbounded from `m₀` when,
 for every proposed common bound `B`, one reachable marking contains more
-than `B` tokens at every place in `places` simultaneously.
+than `B` tokens at every place in `A` simultaneously.
 
-This is stronger than requiring each place in `places` to be individually
+This is stronger than requiring each place in `A` to be individually
 unbounded: the same reachable marking must witness growth at all of them. -/
 def WeightedNet.SimultaneouslyUnboundedFrom {P T : Type*}
-    (net : WeightedNet P T) (m₀ : Marking P) (places : Set P) : Prop :=
-  ∀ B : ℕ, ∃ m, net.Reachable m₀ m ∧ ∀ p ∈ places, B < m p
+    (net : WeightedNet P T) (m₀ : Marking P) (A : Set P) : Prop :=
+  ∀ B : ℕ, ∃ m, net.Reachable m₀ m ∧ ∀ p ∈ A, B < m p
 
 /-- A place is unbounded exactly when it is not bounded. -/
 theorem WeightedNet.placeUnboundedFrom_iff_not_placeBoundedFrom
