@@ -37,9 +37,7 @@ theorem add_eq_accelerateFinset {P : Type*} [DecidableEq P]
     m + (fun p => if p ∈ A then ⊤ else 0 : OmegaMarking P) =
       accelerateFinset A m := by
   funext p
-  by_cases hp : p ∈ A
-  · simp [accelerateFinset, hp]
-  · simp [accelerateFinset, hp]
+  by_cases hp : p ∈ A <;> simp [accelerateFinset, hp]
 
 /-- A place selected for acceleration has value `ω`. -/
 @[simp]
