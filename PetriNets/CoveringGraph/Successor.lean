@@ -178,49 +178,4 @@ theorem successor_marking_eq_rawSuccessor_of_omegaPlaces_eq [FinEnum P]
     exact htgtTop.trans hpRaw.symm
   · simp [successor, OmegaMarking.accelerateFinset, hp]
 
-/-- An earlier marking in `src.history` cannot grow strictly at a place of
-`successor net src t` when all three relevant markings have the same
-`ω`-places:
-
-```text
-earlier ∈ src.history       src ──t──▶ successor net src t
-```
-
-The two equality assumptions have distinct roles:
-
-* `homegaEarlier` says that the earlier history marking and the successor have
-  the same `ω`-places;
-* `homegaSrc` says that the source node and its successor have the same
-  `ω`-places, so acceleration leaves the raw firing result unchanged.
-
-Consequently, if `earlier <[p] successor.marking`, then `earlier` witnesses
-that `p` must be accelerated. This makes the successor value at `p` equal to
-`ω`; `homegaEarlier` then makes the earlier value equal to `ω` as well,
-contradicting strict growth at `p`. -/
-theorem not_growsAt_successor_of_mem_history_of_omegaPlaces_eq [FinEnum P]
-    {earlier : OmegaMarking P} {src : Node P} {t : T} {p : P}
-    (hmem : earlier ∈ src.history)
-    (homegaEarlier : OmegaMarking.omegaPlaces earlier =
-      OmegaMarking.omegaPlaces (successor net src t).marking)
-    (homegaSrc : OmegaMarking.omegaPlaces src.marking =
-      OmegaMarking.omegaPlaces (successor net src t).marking) :
-    ¬ earlier <[p] (successor net src t).marking := by
-  intro hgrows
-  have hraw : (successor net src t).marking =
-      rawSuccessor net src.marking t :=
-    successor_marking_eq_rawSuccessor_of_omegaPlaces_eq src t homegaSrc
-  have hpAccelerated : p ∈ Node.acceleratedPlaces
-      (rawSuccessor net src.marking t) src := by
-    apply Node.mem_acceleratedPlaces hmem
-    rwa [← hraw]
-  have hpTgtTop : (successor net src t).marking p = ⊤ :=
-    successor_eq_top_of_mem_acceleratedPlaces src t hpAccelerated
-  have hpEarlierTop : earlier p = ⊤ := by
-    rw [← OmegaMarking.mem_omegaPlaces, homegaEarlier,
-      OmegaMarking.mem_omegaPlaces]
-    exact hpTgtTop
-  have hp := hgrows.2
-  rw [hpEarlierTop, hpTgtTop] at hp
-  exact (lt_irrefl _ hp).elim
-
 end PetriNet.CoveringGraph

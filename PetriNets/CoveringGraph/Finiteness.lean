@@ -40,39 +40,55 @@ variable {net : WeightedNet P T}
 
 /-! ## Strict growth introduces a new ω-place -/
 
-/-- Two endpoints of a `coveringLTS` execution with the same `ω`-places
-cannot be strictly ordered.
-
-Suppose instead that `src.marking < tgt.marking`. Then some place `p`
-satisfies `src.marking <[p] tgt.marking`. The proof exposes the final edge:
-
-The local successor property rules out `src.marking <[p] tgt.marking`: acceleration
-would make `p` equal to `ω` at `tgt`, and endpoint equality would make it
-already `ω` at `src`, contradicting strict growth. -/
+/-- Equal endpoint ω-places rule out strict marking growth along an execution. -/
 private theorem not_lt_of_omegaPlaces_eq_mTr
     {src tgt : Node P} {labels : List T}
     (hexec : (coveringLTS net).MTr src labels tgt)
     (homega : OmegaMarking.omegaPlaces src.marking =
       OmegaMarking.omegaPlaces tgt.marking) :
     ¬ src.marking < tgt.marking := by
+  -- assume strict growth from src to tgt
   intro hlt
+  -- two vectors `src.marking < tgt.marking` differ at some place `p`
   obtain ⟨p, hp⟩ := (Pi.lt_def.mp hlt).2
+  -- consider two cases for the execution: empty or non-empty list of labels
+  -- we need to split the list and isolate the last transition in the non-empty case
+  -- so we don't do an induction on the list, but rather a case analysis
   rcases labels.eq_nil_or_concat with rfl | ⟨labels, t, rfl⟩
-  · have : src = tgt := Cslib.LTS.MTr.nil_eq (coveringLTS net) hexec
+  · have heq : src = tgt := Cslib.LTS.MTr.nil_eq (coveringLTS net) hexec
     subst tgt
-    exact (lt_irrefl _ hp).elim
-  · rw [List.concat_eq_append] at hexec
-    rw [Cslib.LTS.MTr.append_iff] at hexec
+    exact lt_irrefl _ hp
+  · rw [List.concat_eq_append, Cslib.LTS.MTr.append_iff] at hexec
+    -- we have split the execution into ∃ s, src - labels -> s - t -> tgt
+    -- get a concrete predecessor `pred` and the two sub- executions
     obtain ⟨pred, hprefix, hlast⟩ := hexec
+    -- convert the last MTr singleton step into a concrete transition
     have htr : (coveringLTS net).Tr pred t tgt := by simpa using hlast
+    -- monotonicity and endpoints equality force the last step to preserve ω-places
     have homegaPred : OmegaMarking.omegaPlaces pred.marking =
-        OmegaMarking.omegaPlaces tgt.marking :=
-      omegaPlaces_eq_of_between_mTr hprefix
-        (Cslib.LTS.MTr.single (coveringLTS net) htr) homega
-    have hgrows : src.marking <[p] tgt.marking := ⟨hlt.le, hp⟩
-    rw [htr.2.2] at homega homegaPred hgrows
-    exact not_growsAt_successor_of_mem_history_of_omegaPlaces_eq
-      (marking_mem_history_of_mTr hprefix) homega homegaPred hgrows
+        OmegaMarking.omegaPlaces tgt.marking := by
+      exact omegaPlaces_eq_of_between_mTr hprefix hlast homega
+    -- the last step adds no ω-places, so its target is the raw successor
+    have htgtRaw : tgt.marking = rawSuccessor net pred.marking t := by
+      rw [htr.2.2]
+      exact successor_marking_eq_rawSuccessor_of_omegaPlaces_eq pred t
+        (by simpa only [htr.2.2] using homegaPred)
+    -- because src.marking p < tgt.marking p, the place p is selected for acceleration
+    have hselected : p ∈ Node.acceleratedPlaces
+        (rawSuccessor net pred.marking t) pred := by
+      apply Node.mem_acceleratedPlaces (marking_mem_history_of_mTr hprefix)
+      rw [← htgtRaw]
+      exact ⟨hlt.le, hp⟩
+    -- selection makes p equal to ω at tgt
+    have htgtTop : tgt.marking p = ⊤ := by
+      rw [htr.2.2]
+      exact successor_eq_top_of_mem_acceleratedPlaces pred t hselected
+    -- endpoint equality gives ω at src
+    have hsrcTop : src.marking p = ⊤ := by
+      rw [← OmegaMarking.mem_omegaPlaces, homega, OmegaMarking.mem_omegaPlaces]
+      exact htgtTop
+    -- if `src.marking p < tgt.marking p`, `src.marking p` cannot be ⊤
+    exact ne_top_of_lt hp hsrcTop
 
 /-! ## Absence of infinite executions -/
 
