@@ -13,7 +13,6 @@ public import PetriNets.KarpMiller.Branch
 
 Provides executable successor computations for Karp–Miller branches.
 
-* `succMarking` applies the firing arithmetic for one transition.
 * `succBranch` accelerates the resulting marking using the branch history
   and appends it to the branch.
 * `succMarkings` enumerates the enabled transitions and their unaccelerated
@@ -32,12 +31,6 @@ namespace KarpMiller
 variable {P T : Type*}
 variable {net : WeightedNet P T}
 
-/-- The marking obtained by applying the firing arithmetic for `t` at `m`.
-When `t` is enabled, this is its unique ω-firing result. -/
-def succMarking (net : WeightedNet P T)
-    (m : OmegaMarking P) (t : T) : OmegaMarking P :=
-  fun p => m p - net.pre p t + net.post p t
-
 section FinitePlaces
 
 variable [FinEnum P]
@@ -49,34 +42,40 @@ marking with respect to the history of `src`, and appends it to the branch.
 The caller is responsible for ensuring that `src` is a first occurrence and `t` is
 enabled. -/
 def succBranch (net : WeightedNet P T) (src : Branch P) (t : T) : Branch P :=
-  let m := succMarking net src.marking t
+  let m := net.omegaFiringResult src.marking t
   src ++ OmegaMarking.accelerateFinset (Branch.acceleratedPlaces m src) m
 
 variable [FinEnum T]
 
-/-- Compute the labelled successor markings for all transitions enabled at
-`m`. This function extends `succMarking` from one transition to every enabled
-transition and is independent of Karp–Miller branches and acceleration. -/
+/-- Compute all the successors of a marking.
+
+The result is a list of pairs `(t, m')` for each enabled transition at
+`m`, where `m'` is the successor marking obtained by firing `t`. -/
 def succMarkings (net : WeightedNet P T) (m : OmegaMarking P) :
     List (T × OmegaMarking P) :=
   let enabled := (FinEnum.toList T).filter fun t =>
     ∀ p, (net.pre p t : ℕ∞) ≤ m p
-  enabled.map fun t => (t, succMarking net m t)
+  enabled.map fun t => (t, net.omegaFiringResult m t)
 
 /-- Every pair returned by `succMarkings` consists of an enabled transition
 and its successor marking.
 
-This is needed becauase we do not use OmegaEnabled in the definition of `succMarkings` itself,
-so we need to explicitly relate membership in the list to enabledness and the corresponding
+This is needed because we do not use OmegaEnabled in the definition of `succMarkings` itself,
+so sometimes we need to explicitly relate membership in the list to enabledness and the corresponding
 successor marking.
-Note that we don't use `OmegaEnabled` because OmegaEnabled is not neccesarily computable. -/
+
+We could embed the proofs of enabledness in `succMarkings` e.g. by returning
+ We could embed the proofs of enabledness in `succMarkings` e.g. by returning
+ `List ({t : T // net.OmegaEnabled m t} × OmegaMarking P)` but it makes the code
+more cumbersome to work with.
+ -/
 theorem enabled_and_eq_of_mem_succMarkings
     {m m' : OmegaMarking P} {t : T}
     (h : (t, m') ∈ succMarkings net m) :
-    net.OmegaEnabled m t ∧ succMarking net m t = m' := by
+    net.OmegaEnabled m t ∧ net.omegaFiringResult m t = m' := by
   unfold succMarkings at h
   simp only [List.mem_map] at h
-  obtain ⟨u, hu, hpair⟩ := h
+  obtain ⟨_, hu, hpair⟩ := h
   obtain ⟨_, henabled⟩ := List.mem_filter.mp hu
   obtain ⟨rfl, rfl⟩ := hpair
   have hEnabled : ∀ p, (net.pre p t : ℕ∞) ≤ m p :=
@@ -87,11 +86,23 @@ theorem enabled_and_eq_of_mem_succMarkings
 `succMarkings`. -/
 theorem mem_succMarkings_of_enabled {m : OmegaMarking P} {t : T}
     (h : net.OmegaEnabled m t) :
-    (t, succMarking net m t) ∈ succMarkings net m := by
+    (t, net.omegaFiringResult m t) ∈ succMarkings net m := by
   unfold succMarkings
   simp only [List.mem_map]
   refine ⟨t, List.mem_filter.mpr
     ⟨FinEnum.mem_toList t, decide_eq_true h⟩, rfl⟩
+
+/-- The enumerated pairs are exactly the ω-firings from `src`. -/
+theorem mem_succMarkings_iff {src tgt : OmegaMarking P} {t : T} :
+    (t, tgt) ∈ succMarkings net src ↔ net.OmegaFires src t tgt := by
+  constructor
+  · intro h
+    obtain ⟨henabled, rfl⟩ := enabled_and_eq_of_mem_succMarkings h
+    exact ⟨henabled, fun _ => rfl⟩
+  · intro h
+    have htgt : tgt = net.omegaFiringResult src t := funext h.2
+    rw [htgt]
+    exact mem_succMarkings_of_enabled h.1
 
 end FinitePlaces
 

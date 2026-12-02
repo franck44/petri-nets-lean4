@@ -63,13 +63,13 @@ theorem mem_successors_iff {src tgt : Branch P} {t : T} :
       simp only at hpair
       obtain ⟨rfl, rfl⟩ := hpair
       have henabled :=
-        (enabled_and_eq_of_mem_succMarkings hcandidate).1
+        (mem_succMarkings_iff.mp hcandidate).1
       exact ⟨by simpa [Branch.IsFirstOccurrence], henabled, rfl⟩
   · rintro ⟨hfirst, henabled, rfl⟩
     have hnotmem : src.marking ∉ src.ancestors := hfirst
     unfold successors
     simp only [hnotmem, ↓reduceIte, List.mem_map]
-    refine ⟨(t, succMarking net src.marking t),
+    refine ⟨(t, net.omegaFiringResult src.marking t),
       mem_succMarkings_of_enabled henabled, ?_⟩
     simp
 
