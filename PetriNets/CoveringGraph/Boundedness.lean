@@ -26,12 +26,42 @@ namespace PetriNet.CoveringGraph
 variable {P T : Type*} [FinEnum P]
 variable {net : WeightedNet P T}
 
+/-! ## Boundedness and unboundedness in the covering LTS -/
+
+/-! ## Finiteness of reachable nodes -/
+
+/- The set of reachable nodes in the covering LTS is finite. -/
 private theorem finite_reachable_nodes [Finite T] (m₀ : Marking P) :
     Finite {node : Node P // (coveringLTS net).CanReach (Node.initial m₀) node} := by
   by_contra hinfinite
   obtain ⟨_, _, hexec, _⟩ :=
     Cslib.LTS.konig_weak (coveringLTS net) (Node.initial m₀) hinfinite
   exact no_OmegaExecution hexec
+
+/-- The set of reachable nodes in coveringLTS is finite and
+as a result all finite coordinates are in a finite set and bounded. -/
+private theorem exists_bound_for_finite_coordinates [Finite T] (m₀ : Marking P) :
+    ∃ B : ℕ, ∀ {node : Node P},
+      (coveringLTS net).CanReach (Node.initial m₀) node →
+      ∀ {p : P}, node.marking p ≠ ⊤ → node.marking p ≤ (B : ℕ∞) := by
+  -- the reachable nodes
+  let ReachableNode :=
+    {node : Node P // (coveringLTS net).CanReach (Node.initial m₀) node}
+  -- the set of reachable nodes is finite
+  let _ : Finite ReachableNode := finite_reachable_nodes (net := net) m₀
+  -- collect all values of finite coordinates, ω contributes zero to the range
+  let value (np : ReachableNode × P) : ℕ := (np.1.val.marking np.2).toNat
+  -- choose an upper bound for the natural-number values
+  obtain ⟨B, hB⟩ := Finite.bddAbove_range value
+  refine ⟨B, ?_⟩
+  intro node hnode p hfinite
+  -- the coordinate's natural-number value belongs to the range
+  let coordinate : ReachableNode × P := (⟨node, hnode⟩, p)
+  have hmem : (node.marking p).toNat ∈ Set.range value := ⟨coordinate, rfl⟩
+  have hle : (node.marking p).toNat ≤ B := hB hmem
+  -- a finite coordinate is recovered by casting its value back to ℕ∞
+  rw [← ENat.natCast_toNat hfinite]
+  exact ENat.natCast_le_natCast.mpr hle
 
 /-- A set of places is simultaneously unbounded exactly when one reachable
 covering-LTS node has ω at every place in the set. -/
@@ -43,22 +73,13 @@ theorem simultaneouslyUnboundedFrom_iff_exists_omega [Finite T]
   constructor
   · intro hunbounded
     classical
-    let ReachableNode :=
-      {node : Node P // (coveringLTS net).CanReach (Node.initial m₀) node}
-    let _ : Finite ReachableNode := finite_reachable_nodes (net := net) m₀
-    -- Bound every finite coordinate of every reachable covering node.
-    obtain ⟨B, hB⟩ := Finite.bddAbove_range
-      (fun np : ReachableNode × P => (np.1.val.marking np.2).toNat)
+    obtain ⟨B, hB⟩ := exists_bound_for_finite_coordinates (net := net) m₀
     obtain ⟨m, hreach, hlarge⟩ := hunbounded B
     obtain ⟨node, hnode, hcover⟩ := coveringLTS_covers_of_reachable net hreach
     refine ⟨node, hnode, fun p hp => ?_⟩
     by_contra hfinite
-    have hle : m p ≤ (node.marking p).toNat := by
-      apply ENat.natCast_le_natCast.mp
-      rw [ENat.natCast_toNat hfinite]
-      exact hcover p
     exact (Nat.not_le_of_lt (hlarge p hp))
-      (hle.trans (hB ⟨(⟨node, hnode⟩, p), rfl⟩))
+      (ENat.natCast_le_natCast.mp ((hcover p).trans (hB hnode hfinite)))
   · rintro ⟨node, hnode, homega⟩ B
     obtain ⟨m, hreach, hcover⟩ :=
       (omegaCoverableFrom_of_coveringLTS_canReach hnode).coverable_concretise
