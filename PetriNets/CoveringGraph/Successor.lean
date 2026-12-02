@@ -148,10 +148,9 @@ theorem fires_le_successor [FinEnum P]
   -- we need to prove `t` enabled at `src` and the (accelerated) successor covers `m'`
   constructor
   · exact hsrcToTgt.1
-  · calc
-      m'.toOmega ≤ tgt := hle
-      _ = rawSuccessor net src.marking t := hsrcToTgtEq
-      _ ≤ (successor net src t).marking := rawSuccessor_le_successor net src t
+  · apply hle.trans
+    rw [hsrcToTgtEq]
+    exact rawSuccessor_le_successor net src t
 
 /-- If a successor introduces no new `ω`-place, acceleration did not change
 the raw firing result. -/
