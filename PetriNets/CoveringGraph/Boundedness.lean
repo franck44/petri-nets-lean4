@@ -64,28 +64,68 @@ private theorem exists_bound_for_finite_coordinates [Finite T] (m₀ : Marking P
   exact ENat.natCast_le_natCast.mpr hle
 
 /-- A set of places is simultaneously unbounded exactly when one reachable
-covering-LTS node has ω at every place in the set. -/
+covering-LTS node has ω at every place in the set.
+
+The proof uses the existence of a finite upper bound `B` for all finite coordinates
+and the covering properties of the LTS to establish the equivalence.
+
+Only if:
+We compute an upper bound `B` for all finite coordinates of reachable nodes.
+Then take a marking `m` that has `m p > B` for all `p ∈ A`.
+Use the covering property of coveringLTS to get a node with a marking `m'` that covers `m`.
+If `m'` had a finite value at `p ∈ A`, it would be ` ≤ B`, contradicting the fact that `m' p > B`.
+
+If:
+We start with an arbitrary bound `B` and need to show that there is reachable
+marking `m` that exceeds `B` at all places in `A`.
+Get a reachable node with a marking that has ω at every place in `A`.
+Any K-concretisation of this node is coverable.
+So `B + 1`-concretisation of this node is coverable.
+At all places in `A`, the concretised marking exceeds `B`.
+ -/
 theorem simultaneouslyUnboundedFrom_iff_exists_omega [Finite T]
-    (m₀ : Marking P) (places : Set P) :
-    net.SimultaneouslyUnboundedFrom m₀ places ↔
+    (m₀ : Marking P) (A : Set P) :
+    net.SimultaneouslyUnboundedFrom m₀ A ↔
       ∃ node, (coveringLTS net).CanReach (Node.initial m₀) node ∧
-        ∀ p ∈ places, node.marking p = ⊤ := by
+        ∀ p ∈ A, node.marking p = ⊤ := by
   constructor
   · intro hunbounded
     classical
+    -- get a finite upper bound for all finite coordinates
     obtain ⟨B, hB⟩ := exists_bound_for_finite_coordinates (net := net) m₀
+    -- unfold the definition of simultaneously unboundedness, and `m`
+    -- get a reachable marking `m` with `m p > B` for all `p ∈ A`
     obtain ⟨m, hreach, hlarge⟩ := hunbounded B
+    -- get a reachable node covering the marking `m`
     obtain ⟨node, hnode, hcover⟩ := coveringLTS_covers_of_reachable net hreach
-    refine ⟨node, hnode, fun p hp => ?_⟩
+    -- show that node has ω at all places in `A`
+    use node, hnode
+    -- all places in `A` should have ω
+    intro p hp
+    -- assume at `p` the marking is finite
     by_contra hfinite
-    exact (Nat.not_le_of_lt (hlarge p hp))
-      (ENat.natCast_le_natCast.mp ((hcover p).trans (hB hnode hfinite)))
-  · rintro ⟨node, hnode, homega⟩ B
-    obtain ⟨m, hreach, hcover⟩ :=
-      (omegaCoverableFrom_of_coveringLTS_canReach hnode).coverable_concretise
-        (B + 1)
-    refine ⟨m, hreach, fun p hp => (Nat.lt_succ_self B).trans_le ?_⟩
+    -- then its value is `≤ B`
+    have hleB : node.marking p ≤ B := hB hnode hfinite
+    -- but `node.marking` covers `m`, so it should be at least `m p`, which is `> B`
+    have hlargeOmega : (B : ℕ∞) < (m p : ℕ∞) := by exact_mod_cast hlarge p hp
+    have hgtB : node.marking p > B := hlargeOmega.trans_le (hcover p)
+    exact (not_le_of_gt hgtB) hleB
+  · rintro ⟨node, hnode, homega⟩
+    -- we have a reachable `node` with ω at all places in `A`
+    -- unfold simutaneous and get an arbitrary bound `B`
+    intro B
+    -- we have to find a reachable marking `m` that exceeds `B` at all places in `A`
+    -- `node` is ω-coverable
+    let nodeCoverable := omegaCoverableFrom_of_coveringLTS_canReach hnode
+    -- therefore any K-concretisation of `node.marking` is coverable, e.g. `K = B + 1`
+    obtain ⟨m, hreach, hcover⟩ := nodeCoverable.coverable_concretise (B + 1)
+    -- `m p > B` for all `p ∈ A`, and `m` is reachable from `m₀`
+    use m, hreach
+    -- show that `m p > B` for all `p ∈ A`
+    intro p hp
+    -- `m' p` comes from an `ω` and so its `K + 1`-concretisation is `B + 1`
     simpa [homega p hp] using hcover p
+
 
 /-- A place is unbounded exactly when some reachable covering node has ω
 at that place. This is simultaneous unboundedness for a singleton. -/
