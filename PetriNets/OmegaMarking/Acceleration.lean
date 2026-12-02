@@ -39,6 +39,12 @@ theorem add_eq_accelerateFinset {P : Type*} [DecidableEq P]
   funext p
   by_cases hp : p ∈ A <;> simp [accelerateFinset, hp]
 
+/-- Accelerating a marking result in a larger marking. -/
+theorem le_accelerateFinset {P : Type*} [DecidableEq P]
+    (A : Finset P) (m : OmegaMarking P) : m ≤ accelerateFinset A m := by
+  rw [← add_eq_accelerateFinset A m]
+  exact le_self_add
+
 /-- A place selected for acceleration has value `ω`. -/
 @[simp]
 theorem accelerate_apply_of_mem {P : Type*} {A : Set P}
