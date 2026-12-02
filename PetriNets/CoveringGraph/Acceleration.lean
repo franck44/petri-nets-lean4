@@ -126,16 +126,21 @@ theorem WeightedNet.omegaCoverableFrom_accelerateFinset_of_growsAt
       -- accelerate `tgt` with `A` is coverable by the induction hypothesis on `A`
       have hTgtAccACover := ih (fun q hq => hwitness q (Finset.mem_insert_of_mem hq))
       -- get a witness firing sequence `src - σ -> tgt` for the single-place acceleration at `p`
-      obtain ⟨src, _, hexec, hgrowth⟩ := hwitness p (Finset.mem_insert_self p A)
+      obtain ⟨src, ts, hexec, hgrowth⟩ := hwitness p (Finset.mem_insert_self p A)
       -- lift the witness by adding ω at the already accelerated places
       let d : OmegaMarking P := fun q => if q ∈ A then ⊤ else 0
       have ht : tgt + d = OmegaMarking.accelerateFinset A tgt :=
         OmegaMarking.add_eq_accelerateFinset A tgt
       have hgrowth' : (src + d) <[p] (tgt + d) :=
         ⟨add_le_add_left hgrowth.1 d, by simpa [d, hp] using hgrowth.2⟩
-      -- accelerate p using the lifted witness
-      rw [← OmegaMarking.accelerate_singleton_accelerateFinset, ← ht]
-      exact net.omegaCoverableFrom_accelerate_of_growsAt
-        (ht.symm ▸ hTgtAccACover) (net.omegaMTr_add hexec d) hgrowth'
+      -- split acceleration into the already accelerated part `A` and the new place `p`
+      rw [← OmegaMarking.accelerate_singleton_accelerateFinset]
+      -- replace the already accelerated part by `tgt + d`
+      rw [← ht]
+      -- show that accelerating `tgt + d` at `p` preserves coverability
+      refine net.omegaCoverableFrom_accelerate_of_growsAt (ts := ts) ?_ ?_ hgrowth'
+      -- we need `tgt + d` coverable and a firing sequence `src + d - σ -> tgt + d`
+      · simpa [ht] using hTgtAccACover
+      · exact net.omegaMTr_add hexec d
 
 end PetriNet
