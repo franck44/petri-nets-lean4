@@ -26,7 +26,6 @@ namespace PetriNet.CoveringGraph
 variable {P T : Type*} [FinEnum P]
 variable {net : WeightedNet P T}
 
-/-! ## Boundedness and unboundedness in the covering LTS -/
 
 /-! ## Finiteness of reachable nodes -/
 
@@ -63,7 +62,9 @@ private theorem exists_bound_for_finite_coordinates [Finite T] (m₀ : Marking P
   rw [← ENat.natCast_toNat hfinite]
   exact ENat.natCast_le_natCast.mpr hle
 
-/-- A set of places is simultaneously unbounded exactly when one reachable
+/-! ## Boundedness and unboundedness in the covering LTS -/
+
+/-- A set of places is simultaneously unbounded iff one reachable
 covering-LTS node has ω at every place in the set.
 
 The proof uses the existence of a finite upper bound `B` for all finite coordinates
@@ -127,7 +128,7 @@ theorem simultaneouslyUnboundedFrom_iff_exists_omega [Finite T]
     simpa [homega p hp] using hcover p
 
 
-/-- A place is unbounded exactly when some reachable covering node has ω
+/-- A place is unbounded iff some reachable covering node has ω
 at that place. This is simultaneous unboundedness for a singleton. -/
 theorem placeUnboundedFrom_iff_exists_omega [Finite T]
     (m₀ : Marking P) (p : P) :
@@ -137,7 +138,36 @@ theorem placeUnboundedFrom_iff_exists_omega [Finite T]
   simpa [WeightedNet.simultaneouslyUnboundedFrom_singleton] using
     simultaneouslyUnboundedFrom_iff_exists_omega (net := net) m₀ ({p} : Set P)
 
-/-- A net is bounded from `m₀` exactly when no reachable covering node
+/-- A place is bounded from `m₀` iff no reachable covering node has ω there. -/
+theorem placeBoundedFrom_iff_no_omega [Finite T]
+    (m₀ : Marking P) (p : P) :
+    net.PlaceBoundedFrom m₀ p ↔
+      ¬ ∃ node, (coveringLTS net).CanReach (Node.initial m₀) node ∧
+        node.marking p = ⊤ := by
+  classical
+  rw [← placeUnboundedFrom_iff_exists_omega (net := net) m₀ p,
+    net.placeUnboundedFrom_iff_not_placeBoundedFrom, not_not]
+
+/-- A net is unbounded from `m₀` iff some reachable covering node
+has ω at some place. -/
+theorem unboundedFrom_iff_exists_omega [Finite T]
+    (m₀ : Marking P) :
+    (¬ net.BoundedFrom m₀) ↔
+      ∃ node, (coveringLTS net).CanReach (Node.initial m₀) node ∧
+        ∃ p, node.marking p = ⊤ := by
+  classical
+  -- exists an unbounded place
+  rw [net.boundedFrom_iff_forall_placeBoundedFrom m₀, not_forall]
+  -- not bounded is unbounded
+  simp_rw [← net.placeUnboundedFrom_iff_not_placeBoundedFrom,
+    placeUnboundedFrom_iff_exists_omega]
+  constructor
+  · rintro ⟨p, node, hnode, hpmarking⟩
+    exact ⟨node, hnode, p, hpmarking⟩
+  · rintro ⟨node, hnode, p, hpmarking⟩
+    exact ⟨p, node, hnode, hpmarking⟩
+
+/-- A net is bounded from `m₀` iff no reachable covering node
 has ω at any place. -/
 theorem boundedFrom_iff_no_omega [Finite T]
     (m₀ : Marking P) :
@@ -145,16 +175,9 @@ theorem boundedFrom_iff_no_omega [Finite T]
       ¬ ∃ node, (coveringLTS net).CanReach (Node.initial m₀) node ∧
         ∃ p, node.marking p = ⊤ := by
   classical
-  rw [net.boundedFrom_iff_forall_placeBoundedFrom m₀]
-  have hplace (p : P) : net.PlaceBoundedFrom m₀ p ↔
-      ¬ ∃ node, (coveringLTS net).CanReach (Node.initial m₀) node ∧
-        node.marking p = ⊤ := by
-    rw [← placeUnboundedFrom_iff_exists_omega (net := net) m₀ p,
-      net.placeUnboundedFrom_iff_not_placeBoundedFrom, not_not]
-  simp_rw [hplace]
-  aesop
+  simpa only [not_not] using (unboundedFrom_iff_exists_omega (net := net) m₀).not
 
-/-- The reachable markings are finite exactly when no reachable covering
+/-- The reachable markings are finite iff no reachable covering
 node has ω at any place. -/
 theorem finite_reachable_iff_no_omega [Finite T]
     (m₀ : Marking P) :
