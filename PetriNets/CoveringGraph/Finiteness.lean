@@ -92,46 +92,27 @@ private theorem not_lt_of_omegaPlaces_eq_mTr
 
 /-! ## Absence of infinite executions -/
 
-/-- The covering LTS has no infinite execution.
-
-Dickson's lemma and the strict-growth result yield two positions carrying the
-same marking. The earlier marking occurs among the ancestors of the later
-node, so that node is not a first occurrence and is terminal, contradicting
-the next edge of the infinite execution. -/
-theorem no_OmegaExecution
-    {nodes : Cslib.ωSequence (Node P)} {labels : Cslib.ωSequence T} :
-    ¬ (coveringLTS net).OmegaExecution nodes labels := by
-  -- Assume an infinite execution and derive a terminal node with an outgoing
-  -- transition.
-  intro hexec
-  -- Stabilisation of ω-places and Dickson's lemma provide two positions
-  -- i < j carrying the same marking.
-  obtain ⟨i, j, hij, heq⟩ :=
-    OmegaMarking.exists_eq_pair_of_omegaPlaces_mono
-      (fun n => (nodes n).marking)
-      -- Existing ω-places are preserved along the execution.
-      (fun hij => omegaPlaces_mono_of_omegaExecution hexec hij)
-      -- On a stable set of ω-places, comparable markings must be equal:
-      -- otherwise they would be strictly ordered, which would introduce a
-      -- new ω-place.
-      (fun hij hle homega => by
-        by_contra hne
-        exact not_lt_of_omegaPlaces_eq_mTr
-          (hexec.extract_mTr hij.le) homega
-          (lt_of_le_of_ne hle hne))
-  -- The earlier marking is recorded among the ancestors of the later node.
-  have hancestor :=
-    marking_mem_ancestors_of_omegaExecution hexec hij
-  -- Since the current markings at i and j are equal, node j repeats an
-  -- ancestor and is not a first occurrence.
+/-- An infinite coveringLTS execution cannot visit the same marking twice. -/
+private theorem no_repeated_marking_in_infinite_execution
+    {nodes : Cslib.ωSequence (Node P)} {labels : Cslib.ωSequence T}
+    (hexec : (coveringLTS net).OmegaExecution nodes labels)
+    {i j : ℕ} (hij : i < j) :
+    (nodes i).marking ≠ (nodes j).marking := by
+  -- assume equality
+  intro heq
+  -- the marking at `i` is in the ancestor at `j`
+  have hancestor := marking_mem_ancestors_of_omegaExecution hexec hij
+  -- then marking at `j` is not a first occurrence
   have hnotfirst : ¬ (nodes j).IsFirstOccurrence := by
     simp only [Node.IsFirstOccurrence, not_not]
-    rw [← heq]
-    exact hancestor
-  -- A repeated node is terminal, contradicting the edge at position j of
-  -- the assumed infinite execution.
-  exact coveringLTS_terminal_of_not_first_occurrence hnotfirst
-    (labels j) (nodes (j + 1)) (hexec j)
+    rwa [← heq]
+  -- the repeated marking makes node j terminal
+  have hterminal : (coveringLTS net).IsTerminal (nodes j) :=
+    coveringLTS_terminal_of_not_first_occurrence hnotfirst
+  -- the infinite execution has an outgoing edge at node `j` to node `j + 1`
+  have hnext : (coveringLTS net).Tr (nodes j) (labels j) (nodes (j + 1)) :=
+    hexec j
+  exact hterminal (labels j) (nodes (j + 1)) hnext
 
 /-- The sets of ω-places in an infinite coveringLTS execution eventually stabilise. -/
 private theorem exists_omegaPlaces_stable_from_of_omegaExecution
@@ -153,32 +134,34 @@ Dickson's lemma and the strict-growth result yield two positions carrying the
 same marking. The earlier marking occurs among the ancestors of the later
 node, so that node is not a first occurrence and is terminal, contradicting
 the next edge of the infinite execution. -/
-theorem no_OmegaExecution_v2
+theorem no_OmegaExecution
     {nodes : Cslib.ωSequence (Node P)} {labels : Cslib.ωSequence T} :
     ¬ (coveringLTS net).OmegaExecution nodes labels := by
   -- assume there is an infinite execution
   intro hexec
   -- get the corresponding sequence of ω-markings
   let markings := fun n : ℕ => (nodes n).marking
-  -- choose an index from which the ω-places are constant
   -- omegaplaces stabilise after some index k in the sequence of ω-markings
+  -- choose an index from which the ω-places are constant
   obtain ⟨k, hstable⟩ := exists_omegaPlaces_stable_from_of_omegaExecution hexec
-  -- apply Dickson's lemma directly to the ω-markings in that suffix
-  obtain ⟨i, j, hij, hle⟩ := OmegaMarking.exists_le_pair (fun n => markings (k + n))
+  -- Rewrite hstable with markings insetad of nodes
+  change (∀ n, k ≤ n →
+    OmegaMarking.omegaPlaces (markings n) = OmegaMarking.omegaPlaces (markings k)) at hstable
+  -- the suffix of markings from index `k`
+  let suffix_from_k := fun n => markings (k + n)
+  -- apply Dickson's lemma directly to the suffix
+  obtain ⟨i, j, hij, hle⟩ := OmegaMarking.exists_le_pair suffix_from_k
   have hij' : k + i < k + j := Nat.add_lt_add_left hij k
-  have homega : OmegaMarking.omegaPlaces (markings (k + i)) =
-      OmegaMarking.omegaPlaces (markings (k + j)) :=
+  -- omega places are stable in the suffix from index `k`
+  have homega : OmegaMarking.omegaPlaces (suffix_from_k i) =
+      OmegaMarking.omegaPlaces (suffix_from_k j) :=
     (hstable (k + i) (by omega)).trans (hstable (k + j) (by omega)).symm
+  -- we know that suffix_from_k i ≤ suffix_from_k j
+  -- show contradiction and split into equality and strict inequality cases
   rcases lt_or_eq_of_le hle with hlt | heq
   · -- strict growth would add an ω-place
     exact not_lt_of_omegaPlaces_eq_mTr (hexec.extract_mTr hij'.le) homega hlt
-  · -- equality makes the later node terminal because it repeats an ancestor
-    have hancestor := marking_mem_ancestors_of_omegaExecution hexec hij'
-    have hnotfirst : ¬ (nodes (k + j)).IsFirstOccurrence := by
-      simp only [Node.IsFirstOccurrence, not_not]
-      change (nodes (k + i)).marking = (nodes (k + j)).marking at heq
-      rwa [← heq]
-    exact coveringLTS_terminal_of_not_first_occurrence hnotfirst
-      (labels (k + j)) (nodes (k + j + 1)) (hexec (k + j))
+  · -- equality would make node k + j a repeat of an ancestor
+    exact no_repeated_marking_in_infinite_execution hexec hij' heq
 
 end PetriNet.CoveringGraph
