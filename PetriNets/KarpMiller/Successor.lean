@@ -31,7 +31,9 @@ namespace KarpMiller
 variable {P T : Type*}
 variable {net : WeightedNet P T}
 
-section FinitePlaces
+/-! ## Branch successors -/
+
+section BranchSuccessors
 
 variable [FinEnum P]
 
@@ -45,7 +47,13 @@ def succBranch (net : WeightedNet P T) (src : Branch P) (t : T) : Branch P :=
   let m := net.omegaFiringResult src.marking t
   src ++ OmegaMarking.accelerateFinset (Branch.acceleratedPlaces m src) m
 
-variable [FinEnum T]
+end BranchSuccessors
+
+/-! ## Enumerating enabled firings -/
+
+section EnabledFirings
+
+variable [FinEnum P] [FinEnum T]
 
 /-- Compute all the successors of a marking.
 
@@ -104,7 +112,7 @@ theorem mem_succMarkings_iff {src tgt : OmegaMarking P} {t : T} :
     rw [htgt]
     exact mem_succMarkings_of_enabled h.1
 
-end FinitePlaces
+end EnabledFirings
 
 end KarpMiller
 
