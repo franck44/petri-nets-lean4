@@ -13,27 +13,8 @@ public import Mathlib.Data.FinEnum
 /-!
 # The Karp–Miller construction
 
-Provides the executable Karp–Miller tree for a weighted P/T net, constructed
-by depth-first search (DFS).
-
-A DFS branch stores its current ω-marking and its ancestor markings because
-acceleration depends on the history of the branch. The executable successor
-functions enumerate enabled transitions, accelerate their successor
-markings, and extend a first-occurrence branch. The computed successors
-correspond exactly to edges in the covering LTS.
-
-When the current marking already occurs among the ancestors, the branch is
-expanded further. The tree retains it as a leaf.
-
-Termination of `karpMillerDFS` is justified by the well-founded recursive-call
-relation `DfsCall`. The tree contains exactly the ω-markings that label
-reachable nodes in the covering LTS.
-
-## References
-
-* W. Reisig, *Understanding Petri Nets: Modeling Techniques, Analysis Methods,
-  Case Studies*, Springer, 2013, Chapter 14.
-  DOI: 10.1007/978-3-642-33278-4.
+Provides the Karp–Miller algorithm, which builds a covering tree
+for a weighted P/T net by depth-first search (DFS).
 -/
 
 @[expose] public section
@@ -49,15 +30,13 @@ section FinitePlaces
 
 variable [FinEnum P] [FinEnum T]
 
-/-- A finite Karp–Miller tree. Each child is paired with the transition used
+/-- A finite Karp–Miller tree. Each child node is paired with the transition used
 to generate it from the marking stored at the parent node. -/
 inductive KarpMillerTree (P T : Type*) where
   | node (rootMarking : OmegaMarking P)
       (children : List (T × KarpMillerTree P T))
 
-/-- `tree.HasNode m` means that the ω-marking `m` occurs at some node of
-`tree`. The root marking occurs directly; a marking occurring in any
-immediate subtree also occurs in the whole tree. -/
+/-- Whether the tree has a node with a given ω-marking. -/
 inductive KarpMillerTree.HasNode :
     KarpMillerTree P T → OmegaMarking P → Prop where
   | root {rootMarking children} :
@@ -101,9 +80,7 @@ theorem karpMillerDFS_hasNode_root (net : WeightedNet P T) (src : Branch P) :
   rw [karpMillerDFS]
   exact KarpMillerTree.HasNode.root
 
-/-- A covering execution reaches a marking stored by the executable DFS.
-Each edge of the execution gives a child in the tree, so following the
-execution leads to a node labelled by the final marking. -/
+/-- A coveringLTS execution reaches a marking stored in the Karp–Miller tree. -/
 private theorem karpMillerDFS_hasNode_of_coveringMTr
     (net : WeightedNet P T) {src tgt : CoveringGraph.Node P} {labels : List T}
     (hexec : (CoveringGraph.coveringLTS net).MTr src labels tgt) :
@@ -111,14 +88,16 @@ private theorem karpMillerDFS_hasNode_of_coveringMTr
   induction hexec with
   | refl => exact karpMillerDFS_hasNode_root net _
   | @stepL src t next labels tgt htr _ ih =>
+      -- htr witnesses: src ──t──▶ next
+      -- ih shows that the sub-tree rooted at next has a node with tgt marking
       rw [karpMillerDFS]
-      apply KarpMillerTree.HasNode.child
-        (t := t) (subtree := karpMillerDFS net (branchOfNode next))
-      · simp only [List.mem_map]
-        have hmem : (t, branchOfNode next) ∈ successors net (branchOfNode src) :=
-          mem_successors_iff_coveringLTS_tr.mpr htr
-        exact ⟨⟨(t, branchOfNode next), hmem⟩, by simp, rfl⟩
-      · exact ih
+      -- the marking is in the subtree
+      refine KarpMillerTree.HasNode.child (t := t) ?_ ih
+      -- the subtree rooted at next is a child of src
+      simp only [List.mem_map]
+      have hmem : (t, branchOfNode next) ∈ successors net (branchOfNode src) :=
+        mem_successors_iff_coveringLTS_tr.mpr htr
+      exact ⟨⟨(t, branchOfNode next), hmem⟩, by simp, rfl⟩
 
 /-- Each tree label comes from a covering execution starting at its root.
 For a label in a child subtree, prepend the covering edge corresponding
