@@ -12,8 +12,9 @@ public import PetriNets.CoveringGraph.TransitionDead
 /-!
 # Deciding whether a transition is dead
 
-Provides an executable decision that checks whether the transition is enabled
-at any marking in the Karp–Miller tree.
+Provides a decision procedure for whether a transition is dead from an
+initial marking. It checks whether any marking in the
+Karp–Miller tree enables the transition.
 -/
 
 public section
@@ -31,19 +32,21 @@ theorem WeightedNet.transitionDeadFrom_iff_no_enabled_tree_marking
     net.TransitionDeadFrom m₀ t ↔
       ¬ ∃ m, (karpMillerDFS net (Branch.root m₀)).HasNode m ∧
         net.OmegaEnabled m t := by
+  -- `t` is dead iff no reachable coveringLTS markings enable it
   rw [CoveringGraph.transitionDeadFrom_iff_no_enabled_covering_node net m₀ t]
-  simp only [karpMillerDFS_hasNode_iff_exists_coveringLTS_canReach]
-  aesop
+  -- transfer the absence of an enabling marking to the tree
+  exact (exists_tree_marking_iff_exists_covering_node net m₀
+    (fun m => net.OmegaEnabled m t)).not.symm
 
 /-- Decide whether `t` is dead from `m₀` by searching the collected tree
 markings for one that enables `t`. -/
 def WeightedNet.decidableTransitionDeadFrom
     (net : WeightedNet P T) (m₀ : Marking P) (t : T) :
-    Decidable (net.TransitionDeadFrom m₀ t) :=
+    Decidable (net.TransitionDeadFrom m₀ t) := by
   let tree := karpMillerDFS net (Branch.root m₀)
-  decidable_of_iff
-    (¬ tree.collectMarkings.any (fun m => decide (∀ p, (net.pre p t : ℕ∞) ≤ m p)) = true) (by
-      simp only [List.any_eq_true, decide_eq_true_eq, KarpMillerTree.mem_collectMarkings_iff]
-      exact (net.transitionDeadFrom_iff_no_enabled_tree_marking m₀ t).symm)
+  apply decidable_of_iff
+    (¬ tree.collectMarkings.any (fun m => decide (∀ p, (net.pre p t : ℕ∞) ≤ m p)) = true)
+  simp only [List.any_eq_true, decide_eq_true_eq, KarpMillerTree.mem_collectMarkings_iff]
+  exact (net.transitionDeadFrom_iff_no_enabled_tree_marking m₀ t).symm
 
 end PetriNet

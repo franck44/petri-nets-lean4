@@ -13,14 +13,14 @@ public import PetriNets.CoveringGraph.Boundedness
 /-!
 # Boundedness checks using the Karp–Miller tree
 
-Provides effective (decidable) procedures for place boundedness, simultaneous
+Provides decision procedures for place boundedness, simultaneous
 unboundedness, and finiteness of the reachable markings using the
 Karp–Miller tree.
 
 The markings in the tree are exactly those of reachable nodes in the
 coveringLTS. This correspondence transfers the coveringLTS
 properties to the tree. The decision procedures then scan
-`collectMarkings` for marking with the property of interest.
+`collectMarkings` for a marking with the property of interest.
 -/
 
 public section
