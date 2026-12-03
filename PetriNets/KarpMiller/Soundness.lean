@@ -12,7 +12,7 @@ import PetriNets.CoveringGraph.Soundness
 /-!
 # Soundness of the Karp–Miller construction
 
-Provides soundness of the executable Karp–Miller tree. Every concrete
+Provides a soundness proof for the Karp–Miller tree. Every concrete
 marking below a tree label is coverable from the initial marking. The
 marking equivalence transfers soundness from the covering LTS to the tree.
 -/
@@ -28,8 +28,10 @@ variable {P T : Type*}
 /-- **Soundness of the Karp–Miller tree.** Every ω-marking stored in the tree
 generated from `m₀` is ω-coverable from `m₀`.
 
-The marking equivalence supplies a reachable covering-LTS node carrying
-the stored marking, and covering-LTS soundness gives its coverability. -/
+1. The marking correspondence gives a reachable node in the covering LTS whose
+   ω-marking equals the one stored in the tree.
+2. Soundness of the covering LTS shows that this marking is ω-coverable from `m₀`.
+-/
 theorem karpMillerDFS_omegaCoverableFrom_of_hasNode
     [FinEnum P] [FinEnum T] (net : WeightedNet P T) (m₀ : Marking P)
     {mω : OmegaMarking P}
