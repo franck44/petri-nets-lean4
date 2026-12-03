@@ -26,12 +26,20 @@ def KarpMillerTree.collectNodes (tree : KarpMillerTree P T) : List (OmegaMarking
   match tree with
   | .node root children =>
     root :: children.attach.flatMap (fun child => child.val.2.collectNodes)
+-- Lean generates a sizeOf instance for inductive DT
+-- The termination argument is that for each call the sizeOf tree decreases
 termination_by sizeOf tree
+-- sizeOf is strictly decreasing, here is the proof
 decreasing_by
-  obtain ⟨⟨t, subtree⟩, hmem⟩ := child
-  have hchild := List.sizeOf_lt_of_mem hmem
-  simp_wf
-  simp at hchild
+  -- we have to prove that each child.val.2 subtree has a smaller sizeOf
+  -- get a subtree that is in children
+  obtain ⟨⟨_, subtree⟩, hmem⟩ := child
+  -- use the membership property to prove that the size of (t, subtree) < size of children
+  have hSizeLt := List.sizeOf_lt_of_mem hmem
+  -- expand SizeOf in goal
+  simp
+  -- expand SizeOf in hypothesis
+  simp at hSizeLt
   omega
 
 /-- A marking is in the collected list exactly when it labels a tree node. -/
