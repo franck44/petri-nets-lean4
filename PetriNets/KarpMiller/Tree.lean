@@ -61,19 +61,32 @@ theorem KarpMillerTree.mem_collectNodes_iff (m : OmegaMarking P)
     (tree : KarpMillerTree P T) : m ∈ tree.collectNodes ↔ tree.HasNode m := by
   cases tree with
   | node root children =>
-    --
-    rw [KarpMillerTree.collectNodes.eq_1, List.mem_cons, List.mem_flatMap, hasNode_node_iff]
+    -- unfold collectNodes for the parent node
+    rw [KarpMillerTree.collectNodes]
+    -- break list into root and the children
+    rw [List.mem_cons]
+    -- find a child whose collected list contains m
+    rw [List.mem_flatMap]
+    -- express HasNode using the same root and child cases
+    rw [hasNode_node_iff]
+    -- clear the root case
     apply or_congr_right
+    -- prove the equivalence in the child subtrees
     constructor
-    · rintro ⟨child, _, hm⟩
-      exact ⟨child.val, child.property, (mem_collectNodes_iff m child.val.2).mp hm⟩
-    · rintro ⟨child, hc, hm⟩
-      exact ⟨⟨child, hc⟩, List.mem_attach .., (mem_collectNodes_iff m child.2).mpr hm⟩
+    · -- get a witness child whose collected list contains m
+      rintro ⟨child, _, hincollect⟩
+      -- use induction
+      exact ⟨child.val, child.property, (mem_collectNodes_iff m child.val.2).mp hincollect⟩
+    · -- get a witness child that has a node with marking m
+      rintro ⟨child, hc, hm⟩
+      exact ⟨⟨child, hc⟩, List.mem_attach _ _, (mem_collectNodes_iff m child.2).mpr hm⟩
 termination_by sizeOf tree
+-- prove the size decrease for both recursive calls
 decreasing_by all_goals
+-- try tactics in order
   first | have h := List.sizeOf_lt_of_mem child.property; obtain ⟨⟨_, _⟩, _⟩ := child
         | have h := List.sizeOf_lt_of_mem hc; cases child
-  simp_wf
+  simp
   simp at h
   omega
 
