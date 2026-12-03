@@ -133,7 +133,7 @@ private theorem exists_coveringMTr_of_karpMillerDFS_hasNode
 termination_by (dfsCall_wellFounded net).wrap src
 decreasing_by exact ⟨t, hnext⟩
 
-/-- Every marking in the Karp–Miller tree labels a reachable covering-LTS node. -/
+/-- Every marking in the Karp–Miller tree labels a reachable node in coveringLTS. -/
 theorem exists_coveringLTS_canReach_of_karpMillerDFS_hasNode
     (net : WeightedNet P T) (m₀ : Marking P) (mω : OmegaMarking P)
     (h : (karpMillerDFS net (Branch.root m₀)).HasNode mω) :
@@ -143,7 +143,7 @@ theorem exists_coveringLTS_canReach_of_karpMillerDFS_hasNode
     exists_coveringMTr_of_karpMillerDFS_hasNode net (Branch.root m₀) h
   exact ⟨node, ⟨ts, hexec⟩, hmarking⟩
 
-/-- Every reachable covering-LTS label occurs in the Karp–Miller tree. -/
+/-- Every reachable marking in coveringLTS is in the Karp–Miller tree. -/
 theorem karpMillerDFS_hasNode_of_exists_coveringLTS_canReach
     (net : WeightedNet P T) (m₀ : Marking P) (mω : OmegaMarking P)
     (h : ∃ node, (CoveringGraph.coveringLTS net).CanReach
@@ -152,8 +152,8 @@ theorem karpMillerDFS_hasNode_of_exists_coveringLTS_canReach
   obtain ⟨node, ⟨ts, hexec⟩, rfl⟩ := h
   exact karpMillerDFS_hasNode_of_coveringMTr net hexec
 
-/-- The Karp–Miller tree contains exactly the ω-markings labelling nodes
-reachable from the initial node of the covering LTS. -/
+/-- The Karp–Miller tree contains exactly the reachable ω-markings of
+coveringLTS. -/
 theorem karpMillerDFS_hasNode_iff_exists_coveringLTS_canReach
     (net : WeightedNet P T) (m₀ : Marking P) (mω : OmegaMarking P) :
     (karpMillerDFS net (Branch.root m₀)).HasNode mω ↔
