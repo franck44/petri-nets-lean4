@@ -162,6 +162,20 @@ theorem karpMillerDFS_hasNode_iff_exists_coveringLTS_canReach
   ⟨exists_coveringLTS_canReach_of_karpMillerDFS_hasNode net m₀ mω,
     karpMillerDFS_hasNode_of_exists_coveringLTS_canReach net m₀ mω⟩
 
+/-- A property holds for some marking in the tree built from `m₀` iff it
+holds for the marking of some covering LTS node reachable from `m₀`. -/
+theorem exists_tree_marking_iff_exists_covering_node
+    (net : WeightedNet P T) (m₀ : Marking P) (property : OmegaMarking P → Prop) :
+    (∃ m, (karpMillerDFS net (Branch.root m₀)).HasNode m ∧ property m) ↔
+      ∃ node, (CoveringGraph.coveringLTS net).CanReach
+        (CoveringGraph.Node.initial m₀) node ∧ property node.marking := by
+  simp only [karpMillerDFS_hasNode_iff_exists_coveringLTS_canReach]
+  constructor
+  · rintro ⟨m, ⟨node, hreach, rfl⟩, hm⟩
+    exact ⟨node, hreach, hm⟩
+  · rintro ⟨node, hreach, hm⟩
+    exact ⟨node.marking, ⟨node, hreach, rfl⟩, hm⟩
+
 end FinitePlaces
 
 end KarpMiller
