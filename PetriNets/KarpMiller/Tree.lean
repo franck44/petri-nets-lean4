@@ -42,22 +42,27 @@ decreasing_by
   simp at hSizeLt
   omega
 
-/-- A marking is in the collected list exactly when it labels a tree node. -/
+/-- A marking in the tree occurs at the root or in a child subtree. -/
+private theorem KarpMillerTree.hasNode_node_iff
+    {root m : OmegaMarking P} {children : List (T × KarpMillerTree P T)} :
+    (KarpMillerTree.node root children).HasNode m ↔
+      m = root ∨ ∃ child ∈ children, child.2.HasNode m := by
+  constructor
+  · intro hm
+    cases hm with
+    | root => exact Or.inl rfl
+    | child hc hn => exact Or.inr ⟨_, hc, hn⟩
+  · rintro (rfl | ⟨child, hc, hm⟩)
+    · exact .root
+    · exact .child hc hm
+
+/-- A marking is in the collected list iff it labels a tree node. -/
 theorem KarpMillerTree.mem_collectNodes_iff (m : OmegaMarking P)
     (tree : KarpMillerTree P T) : m ∈ tree.collectNodes ↔ tree.HasNode m := by
   cases tree with
   | node root children =>
-    have hnode : (KarpMillerTree.node root children).HasNode m ↔
-        m = root ∨ ∃ child ∈ children, child.2.HasNode m := by
-      constructor
-      · intro hm
-        cases hm with
-        | root => exact Or.inl rfl
-        | child hc hn => exact Or.inr ⟨_, hc, hn⟩
-      · rintro (rfl | ⟨child, hc, hm⟩)
-        · exact .root
-        · exact .child hc hm
-    rw [KarpMillerTree.collectNodes.eq_1, List.mem_cons, List.mem_flatMap, hnode]
+    --
+    rw [KarpMillerTree.collectNodes.eq_1, List.mem_cons, List.mem_flatMap, hasNode_node_iff]
     apply or_congr_right
     constructor
     · rintro ⟨child, _, hm⟩
