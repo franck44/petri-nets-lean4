@@ -13,15 +13,13 @@ public import Mathlib.Data.FinEnum
 /-!
 # Termination of Karp–Miller DFS branches
 
-Provides termination of the Karp–Miller DFS. Each DFS step translates to
-a covering-LTS step with the same marking and history. Since the covering
-LTS has no infinite execution, the DFS recursive-call relation is well-founded.
+Provides a proof that the tree of DFS recursive calls in Karp–Miller DFS is well-founded,
+when the set of places and transitions are finite.
 
-## References
+Each DFS call corresponds to a coveringLTS step with the same marking and history.
+We define the DFSCalls relation to capture when one branch is a DFS call of another DFS call.
+Since the coveringLTS has no infinite execution, the DFS recursive-call relation is well-founded.
 
-* W. Reisig, *Understanding Petri Nets: Modeling Techniques, Analysis Methods,
-  Case Studies*, Springer, 2013, Chapter 14.
-  DOI: 10.1007/978-3-642-33278-4.
 -/
 
 @[expose] public section
@@ -38,25 +36,41 @@ variable [FinEnum P] [FinEnum T]
 
 /-- `DfsCall net next current` means that `next` occurs in
 `successors net current` under some transition label. The child comes
-first because it is the smaller argument in the recursive-call relation. -/
+first because it is the smaller argument in the recursive-call relation,
+and (Lean) `WellFounded` expects the smaller argument to come first.
+We could define DfsCall with parent -> child order, provided we
+adjust the usage of `WellFounded` accordingly.
+-/
 def DfsCall (net : WeightedNet P T)
     (next current : Branch P) : Prop :=
   ∃ t, (t, next) ∈ successors net current
 
 /-- The recursive-call relation of the Karp–Miller DFS is well-founded.
 
-An infinite chain of calls would supply one transition label per call.
-The successor correspondence turns these labelled calls into an infinite
-covering-LTS execution, which `CoveringGraph.no_OmegaExecution` rules out. -/
+The proof works as follows:
+1. Assume there is an infinite chain of DFS calls.
+2. Each call in the chain corresponds to a transition in coveringLTS.
+3. This would yield an infinite execution in the covering LTS.
+4. But the coveringLTS has no infinite execution, leading to a contradiction.
+-/
 theorem dfsCall_wellFounded (net : WeightedNet P T) : WellFounded (DfsCall net) := by
   rw [wellFounded_iff_isEmpty_descending_chain]
+  -- wellfounded iff no infinite descending chain exists
   constructor
-  rintro ⟨nodes, hchildren⟩
-  apply CoveringGraph.no_OmegaExecution (net := net)
-    (nodes := fun n => nodeOfBranch (nodes n))
-    (labels := fun n => Classical.choose (hchildren n))
+  -- Assume there is an infinite descending chain of branches
+  rintro ⟨branches, hchildren⟩
+  -- we want to find a contradiction
+  -- we can map the chain branches to nodes in the coveringLTS
+  -- define a candidate infinite execution with nodes and labels
+  let nodes := fun n => nodeOfBranch (branches n)
+  let labels := fun n => Classical.choose (hchildren n)
+  -- We claim this is a valid execution in the coveringLTS
+  apply CoveringGraph.no_OmegaExecution (net := net) (nodes := nodes) (labels := labels)
+  -- we need to prove that each step defines a valid coveringLTS transition
   intro n
-  exact mem_successors_iff_coveringLTS_tr.mp (Classical.choose_spec (hchildren n))
+  -- nodes n - labels n -> nodes (n + 1) is a valid coveringLTS transition
+  apply mem_successors_iff_coveringLTS_tr.mp
+  exact Classical.choose_spec (hchildren n)
 
 end FinitePlaces
 
