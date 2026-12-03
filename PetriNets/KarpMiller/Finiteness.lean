@@ -8,11 +8,12 @@ module
 
 public import PetriNets.KarpMiller
 public import Mathlib.Data.Set.Finite.Lattice
+import PetriNets.KarpMiller.Tree
 
 /-!
 # Finite sets of Karp–Miller markings
 
-Provides finiteness of the set of markings labelling a Karp–Miller tree.
+Provides a finiteness proof of the set of markings labelling a Karp–Miller tree.
 -/
 
 public section
@@ -21,37 +22,23 @@ namespace PetriNet.KarpMiller
 
 variable {P T : Type*}
 
-/-- The set of distinct markings labelling nodes of a Karp–Miller tree is finite. -/
-@[expose] def KarpMillerTree.Finite (tree : KarpMillerTree P T) : Prop :=
-  {m | tree.HasNode m}.Finite
+/-- The tree computed from `m₀` has finitely many distinct markings.
 
-/-- Every Karp–Miller tree has finitely many distinct node markings. -/
-theorem KarpMillerTree.finite (tree : KarpMillerTree P T) : tree.Finite := by
-  cases tree with
-  | node root children =>
-    classical
-    have hchildren : {child | child ∈ children}.Finite := by
-      simp
-    have hlabels := hchildren.biUnion
-      (t := fun child => {m | child.2.HasNode m})
-      (fun child hc => KarpMillerTree.finite child.2)
-    refine (hlabels.insert root).subset ?_
-    intro m hm
-    cases hm with
-    | root => exact Set.mem_insert _ _
-    | child hc hn => exact Set.mem_insert_of_mem _ (Set.mem_iUnion₂.mpr ⟨_, hc, hn⟩)
-termination_by sizeOf tree
-decreasing_by
-  have h := List.sizeOf_lt_of_mem hc
-  cases child
-  simp_wf
-  simp at h
-  omega
-
-/-- The tree computed from `m₀` has finitely many distinct markings. -/
+`collectMarkings` returns a finite list containing every marking that
+labels a node in the tree.
+-/
 theorem karpMillerDFS_finite [FinEnum P] [FinEnum T]
     (net : WeightedNet P T) (m₀ : Marking P) :
-    (karpMillerDFS net (Branch.root m₀)).Finite :=
-  KarpMillerTree.finite _
+    {m | (karpMillerDFS net (Branch.root m₀)).HasNode m}.Finite := by
+  let tree := karpMillerDFS net (Branch.root m₀)
+  -- collectMarkings returns a finite list of markings
+  have hcollectedFinite : {m | m ∈ tree.collectMarkings}.Finite := by simp
+  -- every node marking is included in the collected list
+  have hsubset : {m | (tree.HasNode m)} ⊆ {m | m ∈ tree.collectMarkings} := by
+    intro m hm
+    -- the collected markings are exactly the markings in the tree
+    exact (KarpMillerTree.mem_collectMarkings_iff m tree).mpr hm
+  -- a subset of a finite set is finite
+  exact hcollectedFinite.subset hsubset
 
 end PetriNet.KarpMiller

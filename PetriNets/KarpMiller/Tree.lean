@@ -22,10 +22,10 @@ variable {P T : Type*}
 
 /-- Collect the root marking, followed by the markings of each child subtree
 in child-list order. Each node contributes one entry. -/
-def KarpMillerTree.collectNodes (tree : KarpMillerTree P T) : List (OmegaMarking P) :=
+def KarpMillerTree.collectMarkings (tree : KarpMillerTree P T) : List (OmegaMarking P) :=
   match tree with
   | .node root children =>
-    root :: children.attach.flatMap (fun child => child.val.2.collectNodes)
+    root :: children.attach.flatMap (fun child => child.val.2.collectMarkings)
 -- Lean generates a sizeOf instance for inductive DT
 -- The termination argument is that for each call the sizeOf tree decreases
 termination_by sizeOf tree
@@ -57,12 +57,12 @@ private theorem KarpMillerTree.hasNode_node_iff
     · exact .child hc hm
 
 /-- A marking is in the collected list iff it labels a tree node. -/
-theorem KarpMillerTree.mem_collectNodes_iff (m : OmegaMarking P)
-    (tree : KarpMillerTree P T) : m ∈ tree.collectNodes ↔ tree.HasNode m := by
+theorem KarpMillerTree.mem_collectMarkings_iff (m : OmegaMarking P)
+    (tree : KarpMillerTree P T) : m ∈ tree.collectMarkings ↔ tree.HasNode m := by
   cases tree with
   | node root children =>
-    -- unfold collectNodes for the parent node
-    rw [KarpMillerTree.collectNodes]
+    -- unfold collectMarkings for the parent node
+    rw [KarpMillerTree.collectMarkings]
     -- break list into root and the children
     rw [List.mem_cons]
     -- find a child whose collected list contains m
@@ -76,14 +76,14 @@ theorem KarpMillerTree.mem_collectNodes_iff (m : OmegaMarking P)
     · -- get a witness child whose collected list contains m
       rintro ⟨child, _, hincollect⟩
       -- use induction
-      exact ⟨child.val, child.property, (mem_collectNodes_iff m child.val.2).mp hincollect⟩
+      exact ⟨child.val, child.property, (mem_collectMarkings_iff m child.val.2).mp hincollect⟩
     · -- get a witness child that has a node with marking m
       rintro ⟨child, hc, hm⟩
-      exact ⟨⟨child, hc⟩, List.mem_attach _ _, (mem_collectNodes_iff m child.2).mpr hm⟩
+      exact ⟨⟨child, hc⟩, List.mem_attach _ _, (mem_collectMarkings_iff m child.2).mpr hm⟩
 termination_by sizeOf tree
 -- prove the size decrease for both recursive calls
 decreasing_by all_goals
--- try tactics in order
+-- try tactics in order (first one breaks .attach)
   first | have h := List.sizeOf_lt_of_mem child.property; obtain ⟨⟨_, _⟩, _⟩ := child
         | have h := List.sizeOf_lt_of_mem hc; cases child
   simp

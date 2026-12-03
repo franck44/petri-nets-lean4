@@ -44,9 +44,9 @@ def WeightedNet.decidableSimultaneouslyUnboundedFrom
     Decidable (net.SimultaneouslyUnboundedFrom m₀ (places : Set P)) :=
   let tree := karpMillerDFS net (Branch.root m₀)
   decidable_of_iff
-    (tree.collectNodes.any (fun m => decide (∀ p ∈ places, m p = ⊤)) = true) (by
+    (tree.collectMarkings.any (fun m => decide (∀ p ∈ places, m p = ⊤)) = true) (by
       simp only [List.any_eq_true, decide_eq_true_eq,
-        KarpMillerTree.mem_collectNodes_iff]
+        KarpMillerTree.mem_collectMarkings_iff]
       exact (net.simultaneouslyUnboundedFrom_iff_exists_tree_marking
         m₀ (places : Set P)).symm)
 
@@ -68,8 +68,8 @@ def WeightedNet.decidableFiniteReachable
     Decidable (Finite {m : Marking P // net.Reachable m₀ m}) :=
   let tree := karpMillerDFS net (Branch.root m₀)
   decidable_of_iff
-    (¬ tree.collectNodes.any (fun m => decide (∃ p, m p = ⊤)) = true) (by
-      simp only [List.any_eq_true, decide_eq_true_eq, KarpMillerTree.mem_collectNodes_iff]
+    (¬ tree.collectMarkings.any (fun m => decide (∃ p, m p = ⊤)) = true) (by
+      simp only [List.any_eq_true, decide_eq_true_eq, KarpMillerTree.mem_collectMarkings_iff]
       rw [CoveringGraph.finite_reachable_iff_no_omega (net := net) m₀]
       simp only [tree, karpMillerDFS_hasNode_iff_exists_coveringLTS_canReach]
       aesop)

@@ -42,8 +42,8 @@ def WeightedNet.decidableTransitionDeadFrom
     Decidable (net.TransitionDeadFrom m₀ t) :=
   let tree := karpMillerDFS net (Branch.root m₀)
   decidable_of_iff
-    (¬ tree.collectNodes.any (fun m => decide (∀ p, (net.pre p t : ℕ∞) ≤ m p)) = true) (by
-      simp only [List.any_eq_true, decide_eq_true_eq, KarpMillerTree.mem_collectNodes_iff]
+    (¬ tree.collectMarkings.any (fun m => decide (∀ p, (net.pre p t : ℕ∞) ≤ m p)) = true) (by
+      simp only [List.any_eq_true, decide_eq_true_eq, KarpMillerTree.mem_collectMarkings_iff]
       exact (net.transitionDeadFrom_iff_no_enabled_tree_marking m₀ t).symm)
 
 end PetriNet
