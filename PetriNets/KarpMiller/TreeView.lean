@@ -57,17 +57,16 @@ mutual
         (t, tree.toView) :: KarpMillerTree.childrenToViews children
 end
 
-/-- Render the marking at a tree node as a DOT label, with one place per line. -/
-def KarpMillerTree.markingDotLabel [ToString P]
+/-- Render the marking at a tree node as a vector in place enumeration order. -/
+def KarpMillerTree.markingDotLabel
     (m : OmegaMarking P) : String :=
-  String.intercalate "\\n" <|
-    (FinEnum.toList P).map fun p =>
-      s!"{toString p} = {omegaValueToString (m p)}"
+  let values := (FinEnum.toList P).map fun p => omegaValueToString (m p)
+  s!"({String.intercalate ", " values})"
 
 mutual
   /-- Generate the DOT statements for a tree and return the next unused node
   identifier. -/
-  def KarpMillerTree.toDotLines [ToString P] [ToString T]
+  def KarpMillerTree.toDotLines [ToString T]
       (tree : KarpMillerTree P T) (id : ℕ) : ℕ × List String :=
     match tree with
     | .node rootMarking children =>
@@ -77,7 +76,7 @@ mutual
         (result.1, nodeLine :: result.2)
 
   /-- Generate DOT edges and subtrees for a list of labelled children. -/
-  def KarpMillerTree.childrenToDotLines [ToString P] [ToString T]
+  def KarpMillerTree.childrenToDotLines [ToString T]
       (children : List (T × KarpMillerTree P T))
       (parentId nextId : ℕ) : ℕ × List String :=
     match children with
@@ -92,12 +91,17 @@ mutual
         (restResult.1, edgeLine :: childResult.2 ++ restResult.2)
 end
 
-/-- Export a finite Karp–Miller tree in Graphviz DOT format. -/
+/-- Export a Karp–Miller tree as Graphviz DOT with the place order and initial node labelled. -/
 def KarpMillerTree.toDot [ToString P] [ToString T]
     (tree : KarpMillerTree P T) : String :=
   let lines := (tree.toDotLines 0).2
+  let places := (FinEnum.toList P).map fun p =>
+    (((toString p).replace "\\" "\\\\").replace "\"" "\\\"").replace "\n" "\\n"
+  let placeOrder := String.intercalate ", " places
   String.intercalate "\n" <|
-    ["digraph KarpMiller {", "  rankdir=LR;", "  node [shape=box];"] ++
+    ["digraph KarpMiller {", "  rankdir=TD;", "  node [shape=box];",
+      s!"  label=\"Place order: ({placeOrder})\";",
+      "  n0 [xlabel=\"initial\", style=filled, fillcolor=\"#dbeafe\"];"] ++
       lines ++ ["}"]
 
 end PetriNet.KarpMiller
