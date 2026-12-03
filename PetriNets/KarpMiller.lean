@@ -55,16 +55,6 @@ inductive KarpMillerTree (P T : Type*) where
   | node (rootMarking : OmegaMarking P)
       (children : List (T × KarpMillerTree P T))
 
-/-- The ω-marking stored at the root of a Karp–Miller tree. -/
-def KarpMillerTree.rootMarking :
-    KarpMillerTree P T → OmegaMarking P
-  | .node rootMarking _ => rootMarking
-
-/-- The labelled immediate subtrees of a Karp–Miller tree. -/
-def KarpMillerTree.children :
-    KarpMillerTree P T → List (T × KarpMillerTree P T)
-  | .node _ children => children
-
 /-- `tree.HasNode m` means that the ω-marking `m` occurs at some node of
 `tree`. The root marking occurs directly; a marking occurring in any
 immediate subtree also occurs in the whole tree. -/
