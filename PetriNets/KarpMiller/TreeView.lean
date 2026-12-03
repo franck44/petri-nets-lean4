@@ -11,7 +11,7 @@ public import PetriNets.KarpMiller
 /-!
 # Rendering Karp–Miller trees
 
-This convenience module provides printable and Graphviz DOT views of finite
+Provides printable and Graphviz DOT views of finite
 Karp–Miller trees. It is separate from the construction and its proofs: users
 who only need the formalised algorithm do not need to import the rendering
 code.
