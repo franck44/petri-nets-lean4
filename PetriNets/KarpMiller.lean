@@ -119,13 +119,17 @@ private theorem exists_coveringMTr_of_karpMillerDFS_hasNode
       simp only [List.mem_map] at hchild
       obtain ⟨srcSuccessors, _, heq⟩ := hchild
       -- recover the successor branch and its membership in the successor list
-      rcases srcSuccessors with ⟨⟨_, next⟩, hnext⟩
+      obtain ⟨⟨_, next⟩, hnext⟩ := srcSuccessors
       simp only at heq
+      -- this successor is (t, subtree)
       cases heq
+      --  subtree has node with marking mω, we get a coveringLTS execution from next to that node
+      -- by induction hypothesis
       obtain ⟨labels, node, hexec, hmarking⟩ :=
         exists_coveringMTr_of_karpMillerDFS_hasNode net next hsubtree
-      exact ⟨t :: labels, node,
-        hexec.stepL (mem_successors_iff_coveringLTS_tr.mp hnext), hmarking⟩
+      -- get a covering step from src to next
+      let srcToNextStep := mem_successors_iff_coveringLTS_tr.mp hnext
+      exact ⟨t :: labels, node, hexec.stepL srcToNextStep, hmarking⟩
 termination_by (dfsCall_wellFounded net).wrap src
 decreasing_by exact ⟨t, hnext⟩
 
