@@ -31,13 +31,12 @@ variable [FinEnum P] [FinEnum T]
 
 /-! ## Executable DFS transitions -/
 
-/-- Compute the labelled successor branches explored by the Karp–Miller DFS.
+/-- Compute the labelled successor branches in the Karp–Miller DFS.
 
-The first-occurrence check belongs to the DFS algorithm. For a
-first-occurrence branch, `succMarkings` enumerates the enabled transitions and their successor
-markings; `succBranch` then accelerates each marking with respect to the branch
-history and extends the branch. A branch that is not a first occurrence has no DFS
-successors. -/
+If `src.marking` already occurs among `src.ancestors`, the DFS has no successors
+to explore. Otherwise, for each enabled transition at `src.marking`, compute
+its firing result, accelerate it using the branch history, and extend the
+branch with the resulting marking. -/
 def successors (net : WeightedNet P T) (src : Branch P) :
     List (T × Branch P) :=
   if src.marking ∈ src.ancestors then []
@@ -77,6 +76,8 @@ theorem mem_successors_iff {src tgt : Branch P} {t : T} :
       mem_succMarkings_of_enabled henabled, ?_⟩
     simp
 
+/-! ## Correspondence with the covering LTS -/
+
 /-- View a branch as a covering node with the same marking and history. -/
 def nodeOfBranch (branch : Branch P) : CoveringGraph.Node P :=
   ⟨branch.marking, branch.ancestors⟩
@@ -85,7 +86,8 @@ def nodeOfBranch (branch : Branch P) : CoveringGraph.Node P :=
 def branchOfNode (node : CoveringGraph.Node P) : Branch P :=
   ⟨node.marking, node.ancestors⟩
 
-/-- The executable successor list enumerates exactly the covering edges. -/
+/-- The Karp–Miller successor list enumerates exactly the covering edges
+between the nodes corresponding to the source and target branches. -/
 theorem mem_successors_iff_coveringLTS_tr {src tgt : Branch P} {t : T} :
     (t, tgt) ∈ successors net src ↔
       (CoveringGraph.coveringLTS net).Tr (nodeOfBranch src) t (nodeOfBranch tgt) := by
