@@ -53,22 +53,26 @@ theorem mem_successors_iff {src tgt : Branch P} {t : T} :
         succBranch net src t = tgt := by
   constructor
   · intro h
-    unfold successors at h
-    split at h
-    · simp at h
-    · rename_i hfirst
-      simp only [List.mem_map] at h
-      obtain ⟨candidate, hcandidate, hpair⟩ := h
-      rcases candidate with ⟨u, m⟩
-      simp only at hpair
-      obtain ⟨rfl, rfl⟩ := hpair
-      have henabled :=
-        (mem_succMarkings_iff.mp hcandidate).1
-      exact ⟨by simpa [Branch.IsFirstOccurrence], henabled, rfl⟩
+    by_cases hfirst : src.marking ∈ src.ancestors
+    · simp [successors, hfirst] at h
+    · simp only [successors, ite_eq_right hfirst, List.mem_map] at h
+      -- succBranch. Get a witness successor
+      obtain ⟨pair, hsucc, hpair ⟩ := h
+      -- rewrite hpair and substitute with rfl in goal
+      obtain ⟨rfl , _⟩ := hpair
+      -- enabledness
+      have henabled := (mem_succMarkings_iff.mp hsucc).1
+      exact ⟨hfirst, henabled, rfl⟩
   · rintro ⟨hfirst, henabled, rfl⟩
+    -- if it is a first occurrence, it is not in its ancestors
     have hnotmem : src.marking ∉ src.ancestors := hfirst
-    unfold successors
-    simp only [hnotmem, ↓reduceIte, List.mem_map]
+    -- unfold definition of successors
+    rw [successors]
+    -- simplify the if-the-else
+    rw [ite_eq_right hnotmem]
+    -- if `(t, v)` is in the list, it must satisfy the property of `succMarkings`
+    simp only [List.mem_map]
+    -- the witness is the firing result of `t` at `src.marking`
     refine ⟨(t, net.omegaFiringResult src.marking t),
       mem_succMarkings_of_enabled henabled, ?_⟩
     simp
