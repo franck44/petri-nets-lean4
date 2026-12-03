@@ -80,7 +80,8 @@ theorem karpMillerDFS_hasNode_root (net : WeightedNet P T) (src : Branch P) :
   rw [karpMillerDFS]
   exact KarpMillerTree.HasNode.root
 
-/-- A coveringLTS execution reaches a marking stored in the Karp–Miller tree. -/
+/-- A coveringLTS execution reaches a marking stored in the Karp–Miller tree.
+-/
 private theorem karpMillerDFS_hasNode_of_coveringMTr
     (net : WeightedNet P T) {src tgt : CoveringGraph.Node P} {labels : List T}
     (hexec : (CoveringGraph.coveringLTS net).MTr src labels tgt) :
@@ -99,22 +100,26 @@ private theorem karpMillerDFS_hasNode_of_coveringMTr
         mem_successors_iff_coveringLTS_tr.mpr htr
       exact ⟨⟨(t, branchOfNode next), hmem⟩, by simp, rfl⟩
 
-/-- Each tree label comes from a covering execution starting at its root.
-For a label in a child subtree, prepend the covering edge corresponding
-to that child to the execution within the subtree. -/
+/-- If an ω-marking `mω` occurs in the DFS tree built from `src`, then a
+covering-LTS execution from `nodeOfBranch src` reaches a node with marking `mω`.
+-/
 private theorem exists_coveringMTr_of_karpMillerDFS_hasNode
     (net : WeightedNet P T) (src : Branch P) {mω : OmegaMarking P}
     (hnode : (karpMillerDFS net src).HasNode mω) :
     ∃ labels node,
       (CoveringGraph.coveringLTS net).MTr (nodeOfBranch src) labels node ∧
         node.marking = mω := by
+  -- unfold the DFS at the root
   rw [karpMillerDFS] at hnode
+  -- there are two ways to be in the tree, root or one child
   cases hnode with
   | root => exact ⟨[], nodeOfBranch src, Cslib.LTS.MTr.refl, rfl⟩
   | @child root children t subtree mω hchild hsubtree =>
+      -- (t, subtree) is in the list of children of root
       simp only [List.mem_map] at hchild
-      obtain ⟨candidate, _, heq⟩ := hchild
-      rcases candidate with ⟨⟨u, next⟩, hnext⟩
+      obtain ⟨srcSuccessors, _, heq⟩ := hchild
+      -- recover the successor branch and its membership in the successor list
+      rcases srcSuccessors with ⟨⟨_, next⟩, hnext⟩
       simp only at heq
       cases heq
       obtain ⟨labels, node, hexec, hmarking⟩ :=
