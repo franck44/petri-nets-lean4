@@ -62,7 +62,7 @@ private theorem reachable_eq_self_union_isucc (s : State) :
     rcases hv with hs | hsucc
     · rw [Set.mem_singleton_iff.mp hs]
       exact CanReach.refl lts s
-    · obtain ⟨t, ⟨a, htr⟩, ts, htail⟩ := Set.mem_iUnion₂.mp hsucc
+    · obtain ⟨_, ⟨a, htr⟩, ts, htail⟩ := Set.mem_iUnion₂.mp hsucc
       exact ⟨a :: ts, htail.stepL htr⟩
 
 /- we need s finite branching graph, and an image finite LTS (can be non deterministic
@@ -73,7 +73,7 @@ variable [Finite T] [lts.ImageFinite]
 of `s` also has infinitely many reachable states. -/
 theorem exists_successor_infinite_reachable (s : State)
     (hinfinite : (lts.reachableFrom s).Infinite) :
-    ∃ t ∈ lts.successors s, (lts.reachableFrom t).Infinite := by
+    ∃ s' ∈ lts.successors s, (lts.reachableFrom s').Infinite := by
   classical
   -- by contradiction
   by_contra! h
@@ -103,7 +103,7 @@ theorem konig_weak
   -- define the set of states that have infinitely many reachable states
   let infiniteReach := {s : State // (lts.reachableFrom s).Infinite}
   -- each state in infiniteReach has a labelled step to another state in infiniteReach
-  have hexistsToInf : ∀ s : infiniteReach, ∃ (t : infiniteReach) (a : T), lts.Tr s.val a t.val := by
+  have hexistsToInf : ∀ s : infiniteReach, ∃ (s' : infiniteReach) (a : T), lts.Tr s.val a s'.val := by
     intro s
     obtain ⟨t, ⟨a, htr⟩, ht⟩ :=
       exists_successor_infinite_reachable lts s.val s.property
