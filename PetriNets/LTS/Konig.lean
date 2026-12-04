@@ -28,11 +28,15 @@ namespace Cslib.LTS
 
 variable {State T : Type*} (lts : LTS State T)
 
+/-! ## Reachability -/
+
+section Reachability
+
 /-- The set of states reachable from `s`. -/
 @[expose] def reachableFrom (s : State) : Set State :=
   {s' | lts.CanReach s s'}
 
-/-- The immediate successors  of a state. -/
+/-- The immediate successors of a state. -/
 def successors (s : State) : Set State :=
   {s' | ∃ a, lts.Tr s a s'}
 
@@ -46,7 +50,7 @@ private theorem reachable_eq_self_union_isucc (s : State) :
   -- we show double inclusion
   constructor
   · rintro ⟨σ, hexec⟩
-    -- there is  sequence s -[σ]-> v
+    -- there is a path s -[σ]-> v
     cases σ with
     | nil =>
         -- v is s itself
@@ -65,8 +69,12 @@ private theorem reachable_eq_self_union_isucc (s : State) :
     · obtain ⟨_, ⟨a, htr⟩, ts, htail⟩ := Set.mem_iUnion₂.mp hsucc
       exact ⟨a :: ts, htail.stepL htr⟩
 
-/- we need s finite branching graph, and an image finite LTS (can be non deterministic
-but with finite image for each label.). -/
+end Reachability
+
+/-! ## König's lemma -/
+
+/- we need a finitely branching graph, and an image finite LTS (can be non-deterministic
+but with finite image for each label). -/
 variable [Finite T] [lts.ImageFinite]
 
 /-- If infinitely many states are reachable from `s`, some immediate successor
@@ -85,7 +93,7 @@ theorem exists_successor_infinite_reachable (s : State)
   -- each successor has a finite reachable set, so their union is finite
   have hfinitesucc : (⋃ t ∈ lts.successors s, lts.reachableFrom t).Finite :=
     hfinite.biUnion h
-  -- reachbale from s is s union the reachable states from its immediate successors
+  -- reachable from s is s union the reachable states from its immediate successors
   rw [reachable_eq_self_union_isucc lts s] at hinfinite
   -- s union finite successors is finite
   let htotalfinite := (Set.finite_singleton s).union hfinitesucc
@@ -113,7 +121,7 @@ theorem konig_weak
   choose toNextInfinite labelAt htr using hexistsToInf
   -- the init state is in infiniteReach
   let start : infiniteReach := ⟨init, hinfinite⟩
-  -- Now define the infinite execution starting from init
+  -- now define the infinite execution starting from init
   let infbranch : ℕ → infiniteReach := Nat.rec start (fun _ s => toNextInfinite s)
   -- the states and labels
   let states : Cslib.ωSequence State := ⟨fun n => (infbranch n).val⟩
